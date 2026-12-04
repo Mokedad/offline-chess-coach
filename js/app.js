@@ -462,8 +462,8 @@ function renderPromotion() {
 function syncSetupControls() {
   const s = state.settings;
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === s.mode));
-  document.querySelectorAll('[data-color]').forEach((b) => b.classList.toggle('on', b.dataset.color === s.humanColor));
-  document.querySelectorAll('[data-level]').forEach((b) => b.classList.toggle('on', b.dataset.level === s.level));
+  $('level-select').value = s.level;
+  $('side-select').value = s.humanColor;
   $('flip-when-black').checked = s.flipWhenBlack;
   $('show-enemy').checked = s.showEnemy;
   $('coach-on').checked = s.coach;
@@ -476,14 +476,8 @@ function bindSetup() {
     state.settings.mode = b.dataset.mode;
     syncSetupControls();
   }));
-  document.querySelectorAll('[data-color]').forEach((b) => b.addEventListener('click', () => {
-    state.settings.humanColor = b.dataset.color;
-    syncSetupControls();
-  }));
-  document.querySelectorAll('[data-level]').forEach((b) => b.addEventListener('click', () => {
-    state.settings.level = b.dataset.level;
-    syncSetupControls();
-  }));
+  $('side-select').addEventListener('change', (e) => { state.settings.humanColor = e.target.value; });
+  $('level-select').addEventListener('change', (e) => { state.settings.level = e.target.value; });
   $('flip-when-black').addEventListener('change', (e) => { state.settings.flipWhenBlack = e.target.checked; });
   $('show-enemy').addEventListener('change', (e) => { state.settings.showEnemy = e.target.checked; });
   $('coach-on').addEventListener('change', (e) => { state.settings.coach = e.target.checked; });

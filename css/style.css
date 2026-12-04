@@ -461,3 +461,39 @@ details.more h3 { font-size: 0.9rem; margin: 12px 0 4px; color: var(--accent); }
 .stepper { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 8px; align-items: center; margin: 8px 0; }
 .step-label { text-align: center; font-size: 0.85rem; font-weight: 650; }
 .stepper .btn { min-height: 40px; padding: 8px 4px; font-size: 0.85rem; }
+
+/* ---------- Simple setup sheet ---------- */
+.last-line { display: block; }
+.big-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+.choice-btn {
+  appearance: none;
+  font: inherit;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 16px 8px;
+  border-radius: 14px;
+  border: 2px solid #cdb08a;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+.choice-btn.on { border-color: var(--accent); background: #f6e7cf; }
+.choice-title { font-size: 1.05rem; font-weight: 800; }
+.choice-sub { font-size: 0.8rem; color: var(--muted); }
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 0; }
+.setting .field-label { margin: 0; }
+.select {
+  font: inherit;
+  font-weight: 650;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #cdb08a;
+  background: #fff;
+  min-width: 170px;
+}
+.more-options { margin-top: 14px; }
+.more-options summary { color: var(--accent); font-weight: 700; cursor: pointer; padding: 6px 0; }
+.more-options .check { margin-top: 10px; }
+.more-options .btn { margin-top: 12px; }
+.link-back.centre { display: block; width: 100%; text-align: center; margin-top: 10px; }

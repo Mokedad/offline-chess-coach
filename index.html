@@ -113,39 +113,50 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setup-title">
       <h2 id="setup-title">New game</h2>
 
-      <label class="field-label">Game mode</label>
-      <div class="seg">
-        <button class="seg-btn" data-mode="1p">1 Player</button>
-        <button class="seg-btn" data-mode="2p">2 Players</button>
+      <p class="field-label">Who are you playing?</p>
+      <div class="big-choice">
+        <button class="choice-btn" data-mode="1p">
+          <span class="choice-title">Stockfish</span>
+          <span class="choice-sub">The computer</span>
+        </button>
+        <button class="choice-btn" data-mode="2p">
+          <span class="choice-title">A friend</span>
+          <span class="choice-sub">Same phone</span>
+        </button>
       </div>
 
-      <div id="side-row">
-        <label class="field-label">Play as</label>
-        <div class="seg">
-          <button class="seg-btn" data-color="w">White</button>
-          <button class="seg-btn" data-color="b">Black</button>
+      <div id="side-row" class="setting">
+        <label class="field-label" for="side-select">You play</label>
+        <select id="side-select" class="select">
+          <option value="w">White</option>
+          <option value="b">Black</option>
+        </select>
+      </div>
+
+      <div id="level-row" class="setting">
+        <label class="field-label" for="level-select">Level</label>
+        <select id="level-select" class="select">
+          <option value="novice">Novice</option>
+          <option value="easy">Easy</option>
+          <option value="normal">Normal</option>
+          <option value="intermediate">Intermediate</option>
+          <option value="advanced">Advanced</option>
+          <option value="master">Chess Master</option>
+        </select>
+      </div>
+
+      <details class="more-options">
+        <summary>More options</summary>
+        <label class="check"><input id="coach-on" type="checkbox"> Show the top 3 moves</label>
+        <label class="check"><input id="show-enemy" type="checkbox"> Show squares the opponent covers</label>
+        <div id="flip-row" hidden>
+          <label class="check"><input id="flip-when-black" type="checkbox"> Flip the board when Black moves</label>
         </div>
-      </div>
+        <button id="flip-now" class="btn wide">Flip board now</button>
+      </details>
 
-      <label class="field-label">Difficulty</label>
-      <div class="seg grid3">
-        <button class="seg-btn" data-level="novice">Novice</button>
-        <button class="seg-btn" data-level="easy">Easy</button>
-        <button class="seg-btn" data-level="normal">Normal</button>
-        <button class="seg-btn" data-level="intermediate">Intermediate</button>
-        <button class="seg-btn" data-level="advanced">Advanced</button>
-        <button class="seg-btn" data-level="master">Chess Master</button>
-      </div>
-
-      <div id="flip-row" hidden>
-        <label class="check"><input id="flip-when-black" type="checkbox"> Flip board when Black moves</label>
-      </div>
-      <label class="check"><input id="coach-on" type="checkbox"> Coach: top 3 moves and red markers</label>
-      <button id="flip-now" class="btn ghost wide">Flip board</button>
-      <label class="check"><input id="show-enemy" type="checkbox"> Show squares the opponent covers</label>
-
-      <button id="start-btn" class="btn primary wide">Start</button>
-      <button class="btn ghost wide" data-close="setup">Cancel</button>
+      <button id="start-btn" class="btn primary wide">Start game</button>
+      <button class="link-back centre" data-close="setup">Cancel</button>
     </div>
   </div>
 
