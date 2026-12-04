@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7a4a24">
+  <meta name="description" content="Offline chess coach: play Stockfish and get the top 3 moves, threats and opening names after every move.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Chess Coach">
+  <title>Offline Chess Coach</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Piece shapes: one set, recoloured by CSS (.piece.white / .piece.black) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="p" viewBox="0 0 45 45"><g fill="currentColor" stroke="#140d07" stroke-width="2" stroke-linejoin="round"><circle cx="22.5" cy="14" r="5.2"/><path d="M22.5 20.5C17.5 25 16 29 17 33L28 33C29 29 27.5 25 22.5 20.5Z"/><rect x="12.5" y="33" width="20" height="4.5" rx="1.5"/><rect x="10" y="37.5" width="25" height="4" rx="1.5"/></g></symbol>
+      <symbol id="r" viewBox="0 0 45 45"><g fill="currentColor" stroke="#140d07" stroke-width="2" stroke-linejoin="round"><path d="M13 10h4v3h3v-3h4v3h3v-3h4v8H13Z"/><path d="M15 18h15l1.5 16h-18Z"/><rect x="11" y="35" width="23" height="4" rx="1.5"/><rect x="13" y="39" width="19" height="3.5" rx="1.5"/></g></symbol>
+      <symbol id="b" viewBox="0 0 45 45"><g fill="currentColor" stroke="#140d07" stroke-width="2" stroke-linejoin="round"><circle cx="22.5" cy="5.5" r="2.4"/><path d="M22.5 7C27.5 11 27 15.5 22.5 19.5C18 15.5 17.5 11 22.5 7Z"/><path d="M22.5 19.5C15 23 14 29 16.5 34H28.5C31 29 30 23 22.5 19.5Z"/><rect x="12" y="34" width="21" height="4" rx="1.5"/><rect x="10" y="38.5" width="25" height="3.5" rx="1.5"/></g><path d="M20 26.5L25 22.5" stroke="#140d07" stroke-width="1.8" fill="none" stroke-linecap="round"/></symbol>
+      <symbol id="n" viewBox="0 0 45 45"><g fill="currentColor" stroke="#140d07" stroke-width="2" stroke-linejoin="round"><path d="M14 36L14.5 30C15 24 13 20 12 16C11 12 14 8 18 8L21 6C23 10 25 12 28 13C31 14 33 17 32.5 22L33 36Z"/><rect x="10" y="36" width="25" height="4.5" rx="1.5"/><rect x="9" y="40.5" width="27" height="3" rx="1.5"/></g><circle cx="19" cy="15" r="1.6" fill="#140d07"/></symbol>
+      <symbol id="q" viewBox="0 0 45 45"><g fill="currentColor" stroke="#140d07" stroke-width="2" stroke-linejoin="round"><circle cx="9.5" cy="14" r="2.6"/><circle cx="16" cy="9" r="2.8"/><circle cx="22.5" cy="7" r="3"/><circle cx="29" cy="9" r="2.8"/><circle cx="35.5" cy="14" r="2.6"/><path d="M9.5 16L14 31L22.5 14L31 31L35.5 16L33 35H12Z"/><rect x="10" y="35" width="25" height="4.5" rx="1.5"/><rect x="9" y="39.5" width="27" height="3.5" rx="1.5"/></g></symbol>
+      <symbol id="k" viewBox="0 0 45 45"><g fill="currentColor" stroke="#140d07" stroke-width="2" stroke-linejoin="round"><path d="M22.5 11C17 13 15 17 16 22C12 25 11 30 13 35H32C34 30 33 25 29 22C30 17 28 13 22.5 11Z"/><rect x="10" y="35" width="25" height="4.5" rx="1.5"/><rect x="9" y="39.5" width="27" height="3.5" rx="1.5"/></g><path d="M22.5 2.5V9M19.5 5.5H25.5" stroke="#140d07" stroke-width="2.4" fill="none" stroke-linecap="round"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="topbar">
+    <h1>Offline Chess Coach</h1>
+    <p id="status-sub" class="sub"></p>
+  </header>
+
+  <main>
+    <!-- ================= PLAY ================= -->
+    <section id="play-view">
+      <nav class="actions" aria-label="Game controls">
+        <button id="new-btn" class="btn">New</button>
+        <button id="undo-btn" class="btn">Undo</button>
+        <button id="flip-btn" class="btn">Flip</button>
+        <button id="coach-btn" class="btn">Coach</button>
+      </nav>
+
+      <div id="status" class="status" aria-live="polite"></div>
+      <div id="engine-error" class="error" hidden>Stockfish failed to load. Check the lib/ folder, then reload.</div>
+
+      <div class="board-wrap">
+        <div id="board" class="board"></div>
+      </div>
+
+      <p id="threat-summary" class="legend"></p>
+      <div class="legend-row" aria-label="Marker legend">
+        <span><i class="key key-red-ring"></i>Hanging</span>
+        <span><i class="key key-red-corner"></i>Capturable</span>
+        <span><i class="key key-red-dot"></i>Enemy control</span>
+        <span><i class="key key-arrow-1"></i>#1</span>
+        <span><i class="key key-arrow-2"></i>#2</span>
+        <span><i class="key key-arrow-3"></i>#3</span>
+      </div>
+
+      <h2 class="section-title">Top 3 moves</h2>
+      <div id="candidates" class="cards"></div>
+      <p class="muted small">Tap a card or arrow once to select it, tap again to play it.</p>
+
+      <section class="panel">
+        <h2>Opening</h2>
+        <p id="opening-name" class="opening-name">Starting position</p>
+        <p id="opening-plan" class="small muted"></p>
+        <p id="book-label" class="label" hidden>Book moves here (tap to play):</p>
+        <div id="book-next" class="chips"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Position names</h2>
+        <ul id="motifs" class="motifs"></ul>
+      </section>
+    </section>
+
+    <!-- ================= OPENINGS ================= -->
+    <section id="openings-view" hidden>
+      <section class="panel">
+        <h2>Opening techniques</h2>
+        <ul class="principles">
+          <li><strong>Fight for the centre.</strong> Pawns on e4/d4 (or d5/e5 for Black), or control it from the flanks with knights and fianchetto bishops.</li>
+          <li><strong>Develop knights before bishops</strong>, and bishops to open diagonals before you move the queen out.</li>
+          <li><strong>Castle early</strong>, then connect the rooks by moving the bishop and queen off the back rank.</li>
+          <li><strong>Do not move the same piece twice</strong> in the opening unless it wins something or the move is forced.</li>
+          <li><strong>Check first, then captures, then threats</strong> before every move. The red markers show what to look at.</li>
+          <li><strong>Know your structure.</strong> Isolated, doubled and hanging pawns decide the middlegame plan. Use "Position names" to identify them.</li>
+        </ul>
+      </section>
+
+      <div id="opening-list-wrap">
+        <section class="panel">
+          <h2>Find an opening</h2>
+          <input id="opening-search" class="search" type="search" placeholder="Search e.g. Sicilian, Najdorf, B90" autocomplete="off">
+          <p id="opening-count" class="muted small"></p>
+          <div id="opening-list" class="opening-list"></div>
+          <button id="opening-more" class="btn wide" hidden>Show more</button>
+        </section>
+      </div>
+
+      <section id="detail" class="panel" hidden>
+        <button id="detail-back" class="btn ghost">← All openings</button>
+        <h2 id="detail-name"></h2>
+        <p><span id="detail-eco" class="eco-tag"></span></p>
+        <p id="detail-plan"></p>
+        <p id="detail-watch" class="muted small"></p>
+        <p id="detail-moves" class="moves"></p>
+        <button id="detail-load" class="btn primary wide">Load on board and play</button>
+      </section>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Sections">
+    <button class="tab on" data-view="play">Play</button>
+    <button class="tab" data-view="openings">Openings</button>
+  </nav>
+
+  <!-- ================= SETUP SHEET ================= -->
+  <div id="setup" class="modal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+      <h2 id="setup-title">New game</h2>
+
+      <label class="field-label">Game mode</label>
+      <div class="seg">
+        <button class="seg-btn" data-mode="1p">1 Player</button>
+        <button class="seg-btn" data-mode="2p">2 Players</button>
+      </div>
+
+      <div id="side-row">
+        <label class="field-label">Play as</label>
+        <div class="seg">
+          <button class="seg-btn" data-color="w">White</button>
+          <button class="seg-btn" data-color="b">Black</button>
+        </div>
+      </div>
+
+      <label class="field-label">Difficulty</label>
+      <div class="seg grid3">
+        <button class="seg-btn" data-level="novice">Novice</button>
+        <button class="seg-btn" data-level="easy">Easy</button>
+        <button class="seg-btn" data-level="normal">Normal</button>
+        <button class="seg-btn" data-level="intermediate">Intermediate</button>
+        <button class="seg-btn" data-level="advanced">Advanced</button>
+        <button class="seg-btn" data-level="master">Chess Master</button>
+      </div>
+
+      <div id="flip-row" hidden>
+        <label class="check"><input id="flip-when-black" type="checkbox"> Flip board when Black moves</label>
+      </div>
+      <label class="check"><input id="coach-on" type="checkbox"> Coach: top 3 moves and red markers</label>
+      <label class="check"><input id="show-enemy" type="checkbox"> Show squares the opponent controls</label>
+
+      <button id="start-btn" class="btn primary wide">Start</button>
+      <button class="btn ghost wide" data-close="setup">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ================= PROMOTION ================= -->
+  <div id="promotion" class="modal" hidden>
+    <div class="sheet">
+      <h2>Promote to</h2>
+      <div class="promo-row">
+        <button class="promo-btn" data-promote="q" aria-label="Queen"><svg class="piece" viewBox="0 0 45 45"><use href="#q"/></svg></button>
+        <button class="promo-btn" data-promote="r" aria-label="Rook"><svg class="piece" viewBox="0 0 45 45"><use href="#r"/></svg></button>
+        <button class="promo-btn" data-promote="b" aria-label="Bishop"><svg class="piece" viewBox="0 0 45 45"><use href="#b"/></svg></button>
+        <button class="promo-btn" data-promote="n" aria-label="Knight"><svg class="piece" viewBox="0 0 45 45"><use href="#n"/></svg></button>
+      </div>
+      <button id="promotion-cancel" class="btn ghost wide">Cancel</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

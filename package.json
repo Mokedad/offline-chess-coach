@@ -1,0 +1,14 @@
+{
+  "name": "offline-chess-coach",
+  "version": "1.0.0",
+  "description": "Offline, installable chess coach: Stockfish opponent, top-3 move coach, threat markers and opening names.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/unit.test.mjs",
+    "build:openings": "node tools/build-openings.mjs",
+    "serve": "python3 -m http.server 8080"
+  },
+  "engines": { "node": ">=18" }
+}

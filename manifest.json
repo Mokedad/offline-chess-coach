@@ -1,0 +1,17 @@
+{
+  "name": "Offline Chess Coach",
+  "short_name": "Chess Coach",
+  "description": "Play Stockfish offline with a top-3 move coach, threat markers and opening names.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4ead8",
+  "theme_color": "#7a4a24",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
