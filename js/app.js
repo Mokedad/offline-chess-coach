@@ -160,7 +160,7 @@ async function playEngineMove(token) {
     state.previousInfo = state.lastInfo;
     state.lastInfo = { ...info, by: 'Stockfish' };
     save();
-    state.animate = { from: move.from, to: move.to, ms: 1800 };
+    state.animate = { from: move.from, to: move.to, ms: 3000 };
   }
   refresh();
 }
@@ -240,7 +240,7 @@ function playMove(from, to, promotion) {
   state.lastMove = { from: move.from, to: move.to };
   state.previousInfo = null;
   state.lastInfo = { ...info, by: 'You' };
-  state.animate = { from: move.from, to: move.to, ms: 1800 };
+  state.animate = { from: move.from, to: move.to, ms: 3000 };
   clearSelection();
   state.candidateIdx = null;
   save();
