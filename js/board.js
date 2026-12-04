@@ -111,7 +111,22 @@ export class BoardView {
       }
     }
     this.squares.replaceChildren(frag);
+    if (state.animate) this.animateMove(state.animate);
     this.renderArrows(state.arrows || [], flipped, state.selectedArrow);
+  }
+
+  animateMove({ from, to, ms }) {
+    const fromEl = this.squares.querySelector(`[data-sq="${from}"]`);
+    const toEl = this.squares.querySelector(`[data-sq="${to}"]`);
+    const pieceEl = toEl && toEl.querySelector('.piece');
+    if (!fromEl || !pieceEl) return;
+    const a = fromEl.getBoundingClientRect();
+    const b = toEl.getBoundingClientRect();
+    pieceEl.style.transition = 'none';
+    pieceEl.style.transform = `translate(${a.left - b.left}px, ${a.top - b.top}px)`;
+    pieceEl.getBoundingClientRect(); // force reflow so the start position is applied
+    pieceEl.style.transition = `transform ${ms}ms ease-in-out`;
+    pieceEl.style.transform = '';
   }
 
   label(text, cls) {

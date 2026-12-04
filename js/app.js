@@ -160,6 +160,7 @@ async function playEngineMove(token) {
     state.previousInfo = state.lastInfo;
     state.lastInfo = { ...info, by: 'Stockfish' };
     save();
+    state.animate = { from: move.from, to: move.to, ms: 1800 };
   }
   refresh();
 }
@@ -320,7 +321,10 @@ function render() {
   const check = game.isCheck() ? findKing(pieces, turn) : null;
   const arrowsVisible = settings.coach && state.candidates.length > 0 && isHumanTurn() && !state.thinking;
 
+  const animate = state.animate;
+  state.animate = null;
   board.render({
+    animate,
     pieces,
     flipped: state.flipped,
     selected: state.selected,
