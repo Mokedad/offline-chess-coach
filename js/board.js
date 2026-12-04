@@ -40,6 +40,7 @@ function pieceElement(piece) {
 export class BoardView {
   constructor(el, { onSquare, onArrow }) {
     this.el = el;
+    this.anims = [];
     this.onSquare = onSquare;
     this.onArrow = onArrow;
     this.squares = document.createElement('div');
@@ -111,8 +112,8 @@ export class BoardView {
       }
     }
     this.squares.replaceChildren(frag);
-    if (state.animate) this.anim = { ...state.animate, start: performance.now() };
-    if (this.anim) this.animateMove(this.anim);
+    if (state.animate) this.anims.push({ ...state.animate, start: performance.now() });
+    this.anims = this.anims.filter((anim) => this.animateMove(anim));
     this.renderArrows(state.arrows || [], flipped, state.selectedArrow);
   }
 
@@ -121,14 +122,11 @@ export class BoardView {
   animateMove(anim) {
     const { from, to, ms, start } = anim;
     const remaining = ms - (performance.now() - start);
-    if (remaining <= 0) {
-      this.anim = null;
-      return;
-    }
+    if (remaining <= 0) return false;
     const fromEl = this.squares.querySelector(`[data-sq="${from}"]`);
     const toEl = this.squares.querySelector(`[data-sq="${to}"]`);
     const pieceEl = toEl && toEl.querySelector('.piece');
-    if (!fromEl || !pieceEl) return;
+    if (!fromEl || !pieceEl) return false;
     const a = fromEl.getBoundingClientRect();
     const b = toEl.getBoundingClientRect();
     const share = remaining / ms;
@@ -137,6 +135,7 @@ export class BoardView {
     pieceEl.getBoundingClientRect(); // force reflow so the start position is applied
     pieceEl.style.transition = `transform ${Math.round(remaining)}ms linear`;
     pieceEl.style.transform = '';
+    return true;
   }
 
   label(text, cls) {
