@@ -226,33 +226,50 @@ main { max-width: 640px; margin: 0 auto; padding: 10px 10px 0; }
 
 /* ---------- Cards ---------- */
 .section-title { font-size: 1rem; margin: 14px 0 6px; }
-.cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
+.cards { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .card {
   appearance: none;
   font: inherit;
+  color: var(--ink);
+  width: 100%;
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: center;
+  gap: 10px;
   text-align: left;
   background: #fff;
   border: 1px solid var(--line);
-  border-left: 5px solid var(--c, #999);
   border-radius: 12px;
-  padding: 8px 9px;
-  min-height: 74px;
+  padding: 10px 12px;
+  min-height: 58px;
   cursor: pointer;
-  display: grid;
-  gap: 2px;
-  box-shadow: 0 1px 3px rgba(60, 30, 10, 0.12);
+  box-shadow: 0 1px 2px rgba(60, 30, 10, 0.08);
 }
-.card.active { outline: 2px solid var(--c); outline-offset: 1px; }
-.card .top { display: flex; justify-content: space-between; align-items: baseline; }
-.card .rank { font-size: 0.72rem; font-weight: 700; color: var(--c); }
-.card .score { font-size: 0.78rem; color: var(--muted); }
-.card .san { font-size: 1.2rem; font-weight: 750; line-height: 1.2; }
-.card .name { font-size: 0.8rem; font-weight: 650; color: var(--accent); line-height: 1.25; }
-.card .note { font-size: 0.72rem; color: var(--muted); line-height: 1.3; }
+.card.active { border-color: var(--c); box-shadow: 0 0 0 2px var(--c) inset; }
+.card .badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--c);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.85rem;
+  display: grid;
+  place-items: center;
+}
+.card .body { min-width: 0; display: grid; gap: 1px; }
+.card .line1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.card .san { font-size: 1.1rem; font-weight: 800; }
+.card .name { font-size: 0.85rem; font-weight: 650; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .note { font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .score {
+  font-size: 0.9rem;
+  font-weight: 750;
+  color: var(--ink);
+  background: #f3ead9;
+  border-radius: 8px;
+  padding: 4px 8px;
+}
 .muted { color: var(--muted); }
 .small { font-size: 0.8rem; }
 .muted.small { margin: 6px 2px 0; }
@@ -412,7 +429,6 @@ main { max-width: 640px; margin: 0 auto; padding: 10px 10px 0; }
 
 @media (min-width: 720px) {
   main { padding-top: 18px; }
-  .cards { gap: 12px; }
 }
 
 /* ---------- Minimal top area ---------- */

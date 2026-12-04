@@ -393,8 +393,8 @@ function renderCandidates(visible) {
     card.className = 'card' + (state.candidateIdx === i ? ' active' : '');
     card.style.setProperty('--c', ['#22c55e', '#14b8c4', '#f5b301'][i]);
     card.dataset.candidate = String(i);
-    card.innerHTML = '<span class="top"><span class="rank"></span><span class="score"></span></span><span class="san"></span><span class="name"></span><span class="note"></span>';
-    card.querySelector('.rank').textContent = `#${i + 1}`;
+    card.innerHTML = '<span class="badge"></span><span class="body"><span class="line1"><span class="san"></span><span class="name"></span></span><span class="note"></span></span><span class="score"></span>';
+    card.querySelector('.badge').textContent = String(i + 1);
     card.querySelector('.score').textContent = c.score;
     card.querySelector('.san').textContent = c.san;
     card.querySelector('.name').textContent = c.name;
