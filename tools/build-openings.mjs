@@ -1,12 +1,13 @@
 // Builds data/openings.json from the Lichess chess-openings TSV files (CC0).
-// Usage: node tools/build-openings.mjs
+// Usage: node tools/build-openings.mjs [path/to/folder/with/a-e.tsv]
+// Default source is tools/source (copies of Mokedad/chess--openings, which is forked from lichess-org/chess-openings).
 // Each entry: { e: "B90", n: "Sicilian Defence: Najdorf Variation", m: ["e4","c5",...] }
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const srcDir = join(here, 'source');
+const srcDir = process.argv[2] || join(here, 'source');
 const outFile = join(here, '..', 'data', 'openings.json');
 
 const seen = new Set();

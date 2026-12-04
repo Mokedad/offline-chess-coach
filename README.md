@@ -43,7 +43,7 @@ SharedArrayBuffer or COOP/COEP headers, so GitHub Pages works without extra conf
 
 ## Updating
 - Change any shipped file → bump `CACHE` in `sw.js` so phones fetch the new version.
-- Rebuild the opening data: `node tools/build-openings.mjs` (reads `tools/source/*.tsv`).
+- Rebuild the opening data: `node tools/build-openings.mjs [folder]` (defaults to `tools/source/*.tsv`, copies of the CC0 data in Mokedad/chess--openings, forked from lichess-org/chess-openings).
 
 ## Tests
 ```bash
