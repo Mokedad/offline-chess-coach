@@ -172,6 +172,7 @@ main { max-width: 640px; margin: 0 auto; padding: 10px 10px 0; }
   pointer-events: none;
   filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, 0.4));
 }
+.piece-img { position: absolute; left: 5%; top: 5%; width: 90%; height: 90%; object-fit: contain; pointer-events: none; filter: none; }
 .piece.white { color: #fbf6ea; }
 .piece.black { color: #2b1d12; }
 

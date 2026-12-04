@@ -12,6 +12,31 @@ export function squareToCoords(sq, flipped) {
   return flipped ? { col: 7 - f, row: r } : { col: f, row: 7 - r };
 }
 
+
+// PNG piece art from ./pieces/ (e.g. wK.png); falls back to the built-in SVG sprite if a file is missing.
+export function pieceImageSrc(piece) {
+  return `./pieces/${piece.color}${piece.type.toUpperCase()}.png`;
+}
+
+function pieceElement(piece) {
+  const colourClass = piece.color === 'w' ? 'white' : 'black';
+  const img = document.createElement('img');
+  img.className = 'piece piece-img ' + colourClass;
+  img.alt = '';
+  img.draggable = false;
+  img.src = pieceImageSrc(piece);
+  img.onerror = () => {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'piece ' + colourClass);
+    svg.setAttribute('viewBox', '0 0 45 45');
+    const use = document.createElementNS(SVG_NS, 'use');
+    use.setAttribute('href', `#${piece.color === 'w' ? 'w' : 'b'}-${piece.type}`);
+    svg.appendChild(use);
+    img.replaceWith(svg);
+  };
+  return img;
+}
+
 export class BoardView {
   constructor(el, { onSquare, onArrow }) {
     this.el = el;
@@ -77,13 +102,7 @@ export class BoardView {
 
         const piece = state.pieces.get(sq);
         if (piece) {
-          const svg = document.createElementNS(SVG_NS, 'svg');
-          svg.setAttribute('class', 'piece ' + (piece.color === 'w' ? 'white' : 'black'));
-          svg.setAttribute('viewBox', '0 0 45 45');
-          const use = document.createElementNS(SVG_NS, 'use');
-          use.setAttribute('href', `#${piece.color === 'w' ? 'w' : 'b'}-${piece.type}`);
-          svg.appendChild(use);
-          cell.appendChild(svg);
+          cell.appendChild(pieceElement(piece));
         }
 
         if (col === 0) cell.appendChild(this.label(String(r + 1), 'rank-label'));

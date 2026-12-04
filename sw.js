@@ -1,5 +1,5 @@
 // Offline cache for the chess coach. Bump CACHE when any shipped file changes.
-const CACHE = 'offline-chess-coach-v18';
+const CACHE = 'offline-chess-coach-v19';
 const ASSETS = [
   './',
   './index.html',
@@ -22,8 +22,11 @@ const ASSETS = [
   './assets/icons/apple-touch-icon.png',
 ];
 
+// Piece PNGs are cached individually so a missing file never blocks the install.
+const PIECE_FILES = ['w', 'b'].flatMap((c) => ['P', 'R', 'N', 'B', 'Q', 'K'].map((t) => `./pieces/${c}${t}.png`));
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then((cache) => Promise.all(PIECE_FILES.map((url) => cache.add(url).catch(() => null)))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
