@@ -1,5 +1,5 @@
 // Offline cache for the chess coach. Bump CACHE when any shipped file changes.
-const CACHE = 'offline-chess-coach-v8';
+const CACHE = 'offline-chess-coach-v9';
 const ASSETS = [
   './',
   './index.html',
@@ -34,17 +34,18 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Cache-first for same-origin GET requests; network fallback and runtime caching.
+// Network-first for same-origin GET requests: always fetch the latest files when online,
+// and fall back to the cached copy when offline. Successful responses refresh the cache.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+    fetch(req).then((res) => {
       if (res.ok) {
         const copy = res.clone();
         caches.open(CACHE).then((cache) => cache.put(req, copy));
       }
       return res;
-    })).catch(() => caches.match('./index.html'))
+    }).catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
   );
 });
