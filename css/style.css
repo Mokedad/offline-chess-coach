@@ -511,3 +511,15 @@ details.more h3 { font-size: 0.9rem; margin: 12px 0 4px; color: var(--accent); }
   line-height: 1.4;
   min-height: 1.2em;
 }
+
+/* ---------- App-like touch: no zoom, no press-and-hold highlight ---------- */
+html, body, button, .board, .board *, .card, .chip, .btn, select, summary {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.moves, .principles, .motifs, .opening-line, .status, .last-move { -webkit-user-select: none; user-select: none; }
+.board { touch-action: none; }
+.search, input[type="search"] { -webkit-user-select: text; user-select: text; }
