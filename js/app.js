@@ -344,7 +344,14 @@ function render() {
   renderMotifs(pieces);
   renderPromotion();
   $('undo-btn').disabled = game.history().length === 0 || state.thinking;
-  $('game-over').hidden = !game.isGameOver();
+  const over = game.isGameOver();
+  $('game-over').hidden = !over;
+  if (over) {
+    const result = resultText(game);
+    $('result-title').textContent = result.title;
+    $('result-sub').textContent = result.sub;
+  }
+  renderLevelBar();
 }
 
 function describeLine(info) {
@@ -369,6 +376,51 @@ function renderLastMove() {
     span.textContent = text;
     return span;
   }));
+}
+
+/** Win or draw text for a finished game. */
+function resultText(game) {
+  if (game.isCheckmate()) {
+    const winner = game.turn() === 'w' ? 'Black' : 'White';
+    return { title: `${winner} wins`, sub: 'Checkmate' };
+  }
+  if (game.isStalemate()) return { title: 'Draw', sub: 'Stalemate: the side to move has no legal move' };
+  if (game.isInsufficientMaterial()) return { title: 'Draw', sub: 'Neither side can checkmate' };
+  if (game.isThreefoldRepetition()) return { title: 'Draw', sub: 'The same position appeared three times' };
+  return { title: 'Draw', sub: 'Fifty moves without a capture or pawn move' };
+}
+
+const LEVEL_ORDER = ['novice', 'easy', 'normal', 'intermediate', 'advanced', 'master'];
+
+function renderLevelBar() {
+  const index = LEVEL_ORDER.indexOf(state.settings.level);
+  $('level-name').textContent = LEVELS[state.settings.level].label;
+  $('lvl-prev').disabled = index <= 0;
+  $('lvl-next').disabled = index >= LEVEL_ORDER.length - 1;
+}
+
+function stepLevel(delta) {
+  const index = LEVEL_ORDER.indexOf(state.settings.level);
+  const next = Math.min(LEVEL_ORDER.length - 1, Math.max(0, index + delta));
+  if (next === index) return;
+  state.settings.level = LEVEL_ORDER[next];
+  save();
+  renderLevelBar();
+  renderStatus(analyseThreats(pieceMap(state.game), humanColor()));
+}
+
+function bindLevelBar() {
+  $('lvl-prev').addEventListener('click', () => stepLevel(-1));
+  $('lvl-next').addEventListener('click', () => stepLevel(1));
+  let startX = null;
+  const bar = $('level-bar');
+  bar.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
+  bar.addEventListener('touchend', (e) => {
+    if (startX === null) return;
+    const dx = e.changedTouches[0].clientX - startX;
+    startX = null;
+    if (Math.abs(dx) > 40) stepLevel(dx > 0 ? 1 : -1);
+  });
 }
 
 function findKing(pieces, color) {
@@ -710,6 +762,7 @@ function startEngine() {
 async function init() {
   bindPlay();
   bindSetup();
+  bindLevelBar();
   bindOpenings();
 
   const saved = loadSaved();

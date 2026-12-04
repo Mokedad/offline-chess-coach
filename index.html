@@ -31,10 +31,6 @@
         <div id="status" class="status" aria-live="polite"></div>
         <p id="last-move" class="last-move" aria-live="polite"></p>
         <p id="opening-name" class="opening-line">Starting position</p>
-        <div id="game-over" class="game-over" hidden>
-          <button id="again-btn" class="btn primary">Play again</button>
-          <button id="menu-btn" class="btn">Menu</button>
-        </div>
       </div>
 
       <nav class="actions" aria-label="Game controls">
@@ -46,6 +42,12 @@
 
       <div class="board-wrap">
         <div id="board" class="board"></div>
+        <div id="game-over" class="result-box" hidden>
+          <h3 id="result-title"></h3>
+          <p id="result-sub"></p>
+          <button id="again-btn" class="btn primary wide">Play again</button>
+          <button id="menu-btn" class="btn wide">Menu</button>
+        </div>
       </div>
 
       <p id="threat-summary" class="legend"></p>
@@ -53,6 +55,16 @@
       <div id="candidates" class="cards"></div>
       <p id="line-preview" class="line-preview"></p>
       <p class="muted small">Faint arrows are suggestions. Tap any piece to play your own move; tap a card twice to play its move.</p>
+
+      <div id="level-bar" class="level-bar" aria-label="Difficulty">
+        <button id="lvl-prev" class="lvl-arrow" aria-label="Easier">‹</button>
+        <div class="lvl-center">
+          <span class="lvl-label">Level</span>
+          <span id="level-name" class="lvl-name"></span>
+          <span class="lvl-hint">Swipe right for harder</span>
+        </div>
+        <button id="lvl-next" class="lvl-arrow" aria-label="Harder">›</button>
+      </div>
 
       <details class="more">
         <summary>Book moves and position notes</summary>

@@ -90,7 +90,7 @@ main { max-width: 640px; margin: 0 auto; padding: 10px 10px 0; }
 }
 
 /* ---------- Board ---------- */
-.board-wrap { width: 100%; }
+.board-wrap { width: 100%; position: relative; }
 .board {
   position: relative;
   width: 100%;
@@ -526,3 +526,51 @@ html, body, button, .board, .board *, .card, .chip, .btn, select, summary {
 
 .game-over { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 2px; }
 .game-over .btn { min-height: 44px; }
+
+/* ---------- Result box over the board ---------- */
+.result-box {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 78%;
+  z-index: 6;
+  background: var(--paper);
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+  padding: 16px 14px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.result-box h3 { margin: 0 0 4px; font-size: 1.3rem; color: var(--accent); }
+.result-box p { margin: 0 0 12px; font-size: 0.85rem; color: var(--muted); }
+.result-box .btn { margin-top: 8px; }
+
+/* ---------- Difficulty bar (swipe) ---------- */
+.level-bar {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  margin: 12px 0 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 6px;
+  touch-action: pan-y;
+}
+.lvl-arrow {
+  appearance: none;
+  border: 0;
+  background: #f3ead9;
+  color: var(--accent);
+  font-size: 1.6rem;
+  font-weight: 700;
+  height: 44px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.lvl-arrow:disabled { opacity: 0.35; }
+.lvl-center { display: grid; justify-items: center; gap: 0; }
+.lvl-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.lvl-name { font-size: 1.05rem; font-weight: 800; color: var(--ink); }
+.lvl-hint { font-size: 0.68rem; color: var(--muted); }
