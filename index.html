@@ -45,8 +45,20 @@
         <div id="game-over" class="result-box" hidden>
           <h3 id="result-title"></h3>
           <p id="result-sub"></p>
+          <p class="slider-title">Difficulty</p>
+          <div id="level-slider" class="slider" role="radiogroup" aria-label="Difficulty">
+            <div class="track"></div>
+            <div id="knob" class="knob"></div>
+            <button class="tick" data-level="novice" style="left:0%" aria-label="Novice"></button>
+            <button class="tick" data-level="easy" style="left:20%" aria-label="Easy"></button>
+            <button class="tick" data-level="normal" style="left:40%" aria-label="Normal"></button>
+            <button class="tick" data-level="intermediate" style="left:60%" aria-label="Intermediate"></button>
+            <button class="tick" data-level="advanced" style="left:80%" aria-label="Advanced"></button>
+            <button class="tick" data-level="master" style="left:100%" aria-label="Chess Master"></button>
+          </div>
+          <p class="slider-labels"><span>Novice</span><span id="slider-current"></span><span>Master</span></p>
           <button id="again-btn" class="btn primary wide">Play again</button>
-          <button id="menu-btn" class="btn wide">Menu</button>
+          <button id="menu-btn" class="link-back centre">Change settings</button>
         </div>
       </div>
 
@@ -55,16 +67,6 @@
       <div id="candidates" class="cards"></div>
       <p id="line-preview" class="line-preview"></p>
       <p class="muted small">Faint arrows are suggestions. Tap any piece to play your own move; tap a card twice to play its move.</p>
-
-      <div id="level-bar" class="level-bar" aria-label="Difficulty">
-        <button id="lvl-prev" class="lvl-arrow" aria-label="Easier">‹</button>
-        <div class="lvl-center">
-          <span class="lvl-label">Level</span>
-          <span id="level-name" class="lvl-name"></span>
-          <span class="lvl-hint">Swipe right for harder</span>
-        </div>
-        <button id="lvl-next" class="lvl-arrow" aria-label="Harder">›</button>
-      </div>
 
       <details class="more">
         <summary>Book moves and position notes</summary>

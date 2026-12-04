@@ -392,34 +392,27 @@ function resultText(game) {
 
 const LEVEL_ORDER = ['novice', 'easy', 'normal', 'intermediate', 'advanced', 'master'];
 
+/** Position the knob on the chosen level and label it. */
 function renderLevelBar() {
   const index = LEVEL_ORDER.indexOf(state.settings.level);
-  $('level-name').textContent = LEVELS[state.settings.level].label;
-  $('lvl-prev').disabled = index <= 0;
-  $('lvl-next').disabled = index >= LEVEL_ORDER.length - 1;
+  $('knob').style.left = `${index * 20}%`;
+  $('slider-current').textContent = LEVELS[state.settings.level].label;
+  document.querySelectorAll('#level-slider .tick').forEach((t) => {
+    t.classList.toggle('on', t.dataset.level === state.settings.level);
+  });
 }
 
-function stepLevel(delta) {
-  const index = LEVEL_ORDER.indexOf(state.settings.level);
-  const next = Math.min(LEVEL_ORDER.length - 1, Math.max(0, index + delta));
-  if (next === index) return;
-  state.settings.level = LEVEL_ORDER[next];
+function setLevel(level) {
+  if (!LEVELS[level] || level === state.settings.level) return;
+  state.settings.level = level;
   save();
   renderLevelBar();
   renderStatus(analyseThreats(pieceMap(state.game), humanColor()));
 }
 
 function bindLevelBar() {
-  $('lvl-prev').addEventListener('click', () => stepLevel(-1));
-  $('lvl-next').addEventListener('click', () => stepLevel(1));
-  let startX = null;
-  const bar = $('level-bar');
-  bar.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
-  bar.addEventListener('touchend', (e) => {
-    if (startX === null) return;
-    const dx = e.changedTouches[0].clientX - startX;
-    startX = null;
-    if (Math.abs(dx) > 40) stepLevel(dx > 0 ? 1 : -1);
+  document.querySelectorAll('#level-slider .tick').forEach((t) => {
+    t.addEventListener('click', () => setLevel(t.dataset.level));
   });
 }
 
