@@ -523,3 +523,6 @@ html, body, button, .board, .board *, .card, .chip, .btn, select, summary {
 .moves, .principles, .motifs, .opening-line, .status, .last-move { -webkit-user-select: none; user-select: none; }
 .board { touch-action: none; }
 .search, input[type="search"] { -webkit-user-select: text; user-select: text; }
+
+.game-over { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 2px; }
+.game-over .btn { min-height: 44px; }

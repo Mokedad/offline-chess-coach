@@ -344,6 +344,7 @@ function render() {
   renderMotifs(pieces);
   renderPromotion();
   $('undo-btn').disabled = game.history().length === 0 || state.thinking;
+  $('game-over').hidden = !game.isGameOver();
 }
 
 function describeLine(info) {
@@ -660,6 +661,8 @@ function bindOpenings() {
 
 function bindPlay() {
   $('new-btn').addEventListener('click', () => { syncSetupControls(); openModal('setup'); });
+  $('again-btn').addEventListener('click', () => newGame());
+  $('menu-btn').addEventListener('click', () => { syncSetupControls(); openModal('setup'); });
   $('undo-btn').addEventListener('click', undo);
   $('flip-now').addEventListener('click', () => {
     state.flipped = !state.flipped;
