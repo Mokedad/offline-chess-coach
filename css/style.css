@@ -302,6 +302,7 @@ main { max-width: 640px; margin: 0 auto; padding: 10px 10px 0; }
 .opening-row {
   appearance: none;
   font: inherit;
+  color: var(--ink);
   text-align: left;
   display: grid;
   grid-template-columns: 48px 1fr;
@@ -428,3 +429,19 @@ details.more {
 }
 details.more summary { font-weight: 700; color: var(--accent); cursor: pointer; font-size: 0.9rem; }
 details.more h3 { font-size: 0.9rem; margin: 12px 0 4px; color: var(--accent); }
+
+.link-back {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  padding: 4px 0;
+  margin-bottom: 4px;
+  cursor: pointer;
+}
+.detail-board-wrap { margin: 8px 0; }
+.stepper { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 8px; align-items: center; margin: 8px 0; }
+.step-label { text-align: center; font-size: 0.85rem; font-weight: 650; }
+.stepper .btn { min-height: 40px; padding: 8px 4px; font-size: 0.85rem; }

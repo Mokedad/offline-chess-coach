@@ -61,21 +61,19 @@
 
     <!-- ================= OPENINGS ================= -->
     <section id="openings-view" hidden>
-      <section class="panel">
-        <h2>Opening ideas</h2>
+      <details class="more" style="margin-top:0">
+        <summary>Opening ideas</summary>
         <ul class="principles">
           <li><strong>Fight for the centre.</strong> Pawns on e4/d4 (or d5/e5 for Black), or control it from the flanks with knights and fianchetto bishops.</li>
           <li><strong>Develop knights before bishops</strong>, and bishops to open diagonals before you move the queen out.</li>
           <li><strong>Castle early</strong>, then connect the rooks by moving the bishop and queen off the back rank.</li>
           <li><strong>Do not move the same piece twice</strong> in the opening unless it wins something or the move is forced.</li>
-          <li><strong>Check first, then captures, then threats</strong> before every move. The red markers show what to look at.</li>
-          <li><strong>Know your structure.</strong> Isolated, doubled and hanging pawns decide the middlegame plan. Use "Position names" to identify them.</li>
+          <li><strong>Check first, then captures, then threats</strong> before every move.</li>
         </ul>
-      </section>
+      </details>
 
       <div id="opening-list-wrap">
         <section class="panel">
-          <h2>Find an opening</h2>
           <input id="opening-search" class="search" type="search" placeholder="Search e.g. Sicilian, Najdorf, B90" autocomplete="off">
           <p id="opening-count" class="muted small"></p>
           <div id="opening-list" class="opening-list"></div>
@@ -84,13 +82,23 @@
       </div>
 
       <section id="detail" class="panel" hidden>
-        <button id="detail-back" class="btn ghost">← All openings</button>
+        <button id="detail-back" class="link-back">← Back to list</button>
         <h2 id="detail-name"></h2>
         <p><span id="detail-eco" class="eco-tag"></span></p>
-        <p id="detail-plan"></p>
+
+        <div class="board-wrap detail-board-wrap">
+          <div id="detail-board" class="board"></div>
+        </div>
+        <div class="stepper">
+          <button id="step-prev" class="btn">◀ Back</button>
+          <span id="step-label" class="step-label"></span>
+          <button id="step-next" class="btn">Next ▶</button>
+        </div>
+
+        <p id="detail-plan" class="small"></p>
         <p id="detail-watch" class="muted small"></p>
         <p id="detail-moves" class="moves"></p>
-        <button id="detail-load" class="btn primary wide">Load on board and play</button>
+        <button id="detail-load" class="btn primary wide">Play this line on the main board</button>
       </section>
     </section>
   </main>

@@ -519,17 +519,63 @@ function renderOpeningList() {
   $('opening-more').hidden = results.length <= state.openingsShown;
 }
 
+let detailBoard = null;
+const detail = { step: 0 };
+
 function showOpeningDetail(index) {
   const opening = state.openings[index];
   state.activeOpening = opening;
+  detail.step = 0;
   $('detail-name').textContent = `${opening.n}`;
   $('detail-eco').textContent = opening.e;
   const note = notesFor(opening.n);
-  $('detail-plan').textContent = note ? note.plan : 'Play through the line to see the ideas behind each move.';
+  $('detail-plan').textContent = note ? note.plan : '';
   $('detail-watch').textContent = note ? note.watch : '';
   $('detail-moves').textContent = numberedMoves(opening.m);
   $('detail').hidden = false;
   $('opening-list-wrap').hidden = true;
+  if (!detailBoard) {
+    detailBoard = new BoardView($('detail-board'), { onSquare: () => {}, onArrow: () => {} });
+  }
+  renderDetail();
+}
+
+/** Show the position after `detail.step` moves of the active line, naming the last move. */
+function renderDetail() {
+  const opening = state.activeOpening;
+  if (!opening) return;
+  const game = new Chess();
+  let info = null;
+  for (let i = 0; i < detail.step; i++) {
+    const before = game.fen();
+    const move = game.move(opening.m[i]);
+    if (i === detail.step - 1) info = describeMove(before, move.from + move.to + (move.promotion || ''));
+  }
+  const last = game.history({ verbose: true }).slice(-1)[0];
+  detailBoard.render({
+    pieces: pieceMap(game),
+    flipped: false,
+    selected: null,
+    targets: new Set(),
+    last: last ? { from: last.from, to: last.to } : null,
+    check: null,
+    threatened: [],
+    capturable: [],
+    enemyControlled: new Set(),
+    showEnemy: false,
+    arrows: [],
+    selectedArrow: null,
+  });
+  const total = opening.m.length;
+  if (detail.step === 0) {
+    $('step-label').textContent = `Start (${total} moves in this line)`;
+  } else {
+    const moveNo = Math.ceil(detail.step / 2);
+    const dots = detail.step % 2 === 1 ? '.' : '...';
+    $('step-label').textContent = `${moveNo}${dots} ${info.san}: ${info.name}`;
+  }
+  $('step-prev').disabled = detail.step === 0;
+  $('step-next').disabled = detail.step >= total;
 }
 
 function showView(name) {
@@ -556,6 +602,11 @@ function bindOpenings() {
   $('opening-more').addEventListener('click', () => {
     state.openingsShown += 80;
     renderOpeningList();
+  });
+  $('step-prev').addEventListener('click', () => { detail.step = Math.max(0, detail.step - 1); renderDetail(); });
+  $('step-next').addEventListener('click', () => {
+    if (state.activeOpening) detail.step = Math.min(state.activeOpening.m.length, detail.step + 1);
+    renderDetail();
   });
   $('detail-back').addEventListener('click', () => {
     $('detail').hidden = true;
