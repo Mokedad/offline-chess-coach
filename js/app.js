@@ -1,7 +1,7 @@
 import { Chess } from '../lib/chess.js';
 import { StockfishEngine, formatScore } from './engine.js';
 import { BoardView } from './board.js';
-import { analyseThreats, positionMotifs, pieceMap } from './analysis.js';
+import { analyseThreats, positionMotifs, pieceMap, squareRisk } from './analysis.js';
 import { openingContext, searchOpenings, numberedMoves, normaliseHistory } from './openings.js';
 import { notesFor } from './opening-notes.js';
 import { describeMove } from './move-notes.js';
@@ -15,7 +15,8 @@ const LEVELS = {
   advanced: { label: 'Advanced', skill: 16, depth: 11, blunder: 0 },
   master: { label: 'Chess Master', skill: 20, depth: 15, movetime: 4000, blunder: 0 },
 };
-const ANALYSIS = { lines: 3, depth: 14, movetime: 3000 };
+const ANALYSIS = { lines: 3, depth: 14, movetime: 4000 };
+const LINE_PLIES = 6;
 const STORE_KEY = 'offline-chess-coach:v1';
 const FILES = 'abcdefgh';
 
@@ -28,6 +29,7 @@ const state = {
   flipped: false,
   selected: null,
   targets: new Set(),
+  riskyTargets: new Set(),
   lastMove: null,
   lastInfo: null,
   previousInfo: null,
@@ -85,6 +87,7 @@ function allowedToMove() {
 function clearSelection() {
   state.selected = null;
   state.targets = new Set();
+  state.riskyTargets = new Set();
 }
 
 function newGame() {
@@ -175,6 +178,27 @@ async function analyseForSideToMove(token) {
   render();
 }
 
+/** True if the piece that moves from->to can be taken on the destination square next turn. */
+function moveIsRisky(fen, from, to, promotion) {
+  const probe = new Chess(fen);
+  const moved = probe.get(from);
+  const move = probe.move({ from, to, promotion });
+  if (!move || !moved) return false;
+  return squareRisk(pieceMap(probe), to, promotion ? 'p' : moved.type, moved.color) === 'risky';
+}
+
+/** First few plies of Stockfish's best line, as SAN, e.g. ["e4","e5","Nf3"]. */
+function lineToSan(fen, pv) {
+  const probe = new Chess(fen);
+  const out = [];
+  for (const uci of pv.slice(0, LINE_PLIES)) {
+    const move = probe.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    if (!move) break;
+    out.push(move.san);
+  }
+  return out;
+}
+
 function buildCandidates(fen, lines) {
   const ctx = openingContext(state.openings, state.game.history());
   const bookBySan = new Map(ctx.next.map((item) => [normaliseHistory([item.san])[0], item.name]));
@@ -194,6 +218,8 @@ function buildCandidates(fen, lines) {
         san: probe.san,
         name: probe.name,
         note: probe.note,
+        risky: moveIsRisky(fen, uci.slice(0, 2), uci.slice(2, 4), uci[4]),
+        line: lineToSan(fen, line.pv || [uci]),
         score: formatScore(line),
       };
     });
@@ -247,7 +273,9 @@ function handleSquareTap(sq) {
   const piece = state.game.get(sq);
   if (piece && piece.color === turn && state.selected !== sq) {
     state.selected = sq;
-    state.targets = new Set(state.game.moves({ square: sq, verbose: true }).map((m) => m.to));
+    const moves = state.game.moves({ square: sq, verbose: true });
+    state.targets = new Set(moves.map((m) => m.to));
+    state.riskyTargets = new Set(moves.filter((m) => moveIsRisky(state.game.fen(), m.from, m.to, m.promotion)).map((m) => m.to));
   } else {
     clearSelection();
   }
@@ -297,6 +325,7 @@ function render() {
     flipped: state.flipped,
     selected: state.selected,
     targets: state.targets,
+    riskyTargets: state.riskyTargets,
     last: state.lastMove,
     check,
     threatened: settings.coach ? coach.threatened : [],
@@ -310,6 +339,7 @@ function render() {
   renderStatus(coach);
   renderLastMove();
   renderCandidates(arrowsVisible);
+  renderLine();
   renderOpening();
   renderMotifs(pieces);
   renderPromotion();
@@ -377,6 +407,17 @@ function renderStatus(coach) {
   $('engine-error').hidden = !(engine && engine.failed);
 }
 
+function renderLine() {
+  const el = $('line-preview');
+  const idx = state.candidateIdx ?? 0;
+  const c = state.candidates[idx];
+  if (!state.settings.coach || !c || !c.line || c.line.length < 2 || !isHumanTurn()) {
+    el.textContent = '';
+    return;
+  }
+  el.textContent = `Calculated ${c.line.length} moves ahead (${c.san} first): ${c.line.join(' → ')}`;
+}
+
 function renderCandidates(visible) {
   const container = $('candidates');
   container.replaceChildren();
@@ -398,7 +439,10 @@ function renderCandidates(visible) {
     card.querySelector('.score').textContent = c.score;
     card.querySelector('.san').textContent = c.san;
     card.querySelector('.name').textContent = c.name;
-    card.querySelector('.note').textContent = state.candidateIdx === i ? 'Tap again to play it' : c.note;
+    if (c.risky) card.classList.add('risky');
+    card.querySelector('.note').textContent = state.candidateIdx === i
+      ? 'Tap again to play it'
+      : (c.risky ? 'Can be taken back here' : c.note);
     container.appendChild(card);
   });
 }

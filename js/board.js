@@ -65,6 +65,7 @@ export class BoardView {
         if (sq === state.check) cell.classList.add('check');
         if (state.targets && state.targets.has(sq)) {
           cell.classList.add(state.pieces.has(sq) ? 'capture-target' : 'target');
+          if (state.riskyTargets && state.riskyTargets.has(sq)) cell.classList.add('target-risky');
         }
         if (threatMap.has(sq)) {
           cell.classList.add(threatMap.get(sq) === 'hanging' ? 'threat-hanging' : 'threat-lower');

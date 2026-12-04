@@ -212,3 +212,17 @@ export function positionMotifs(pieces) {
   }
   return notes;
 }
+
+/**
+ * Would a piece of `color` standing on `sq` be taken next move?
+ * `pieces` must already include the moved piece on `sq`.
+ * Returns 'safe' or 'risky' (attacked and undefended, or attacked by a cheaper piece).
+ */
+export function squareRisk(pieces, sq, pieceType, color) {
+  const enemy = color === 'w' ? 'b' : 'w';
+  const attackers = attackMap(pieces, enemy).get(sq);
+  if (!attackers || attackers.length === 0) return 'safe';
+  const defenders = attackMap(pieces, color).get(sq);
+  if (!defenders || defenders.length === 0) return 'risky';
+  return minValue(attackers) < PIECE_VALUE[pieceType] ? 'risky' : 'safe';
+}

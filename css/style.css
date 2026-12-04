@@ -497,3 +497,17 @@ details.more h3 { font-size: 0.9rem; margin: 12px 0 4px; color: var(--accent); }
 .more-options .check { margin-top: 10px; }
 .more-options .btn { margin-top: 12px; }
 .link-back.centre { display: block; width: 100%; text-align: center; margin-top: 10px; }
+
+/* ---------- Risk and calculated line ---------- */
+.sq.target-risky::before { background: rgba(225, 29, 72, 0.85); }
+.sq.target-risky { box-shadow: inset 0 0 0 3px rgba(225, 29, 72, 0.7); }
+.card.risky { border-color: #f1a7b8; background: #fff6f8; }
+.card.risky .note { color: var(--red); font-weight: 700; }
+.line-preview {
+  margin: 8px 2px 0;
+  font-size: 0.8rem;
+  color: var(--accent);
+  font-weight: 650;
+  line-height: 1.4;
+  min-height: 1.2em;
+}

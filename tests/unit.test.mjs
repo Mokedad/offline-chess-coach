@@ -109,3 +109,12 @@ test('moves get plain-language names and notes', () => {
   const check = describeMove('k7/8/1K6/8/8/8/8/7R w - - 0 1', 'h1h8');
   assert.equal(check.name, 'Checkmate');
 });
+
+test('a destination covered by an enemy pawn is risky, an uncovered one is safe', async () => {
+  const { squareRisk } = await import('../js/analysis.js');
+  // Black pawn on d5 covers c4 and e4; white knight would land on c4 (risky) or g3 (safe).
+  const withKnightOnC4 = pieces('k7/8/8/3p4/2N5/8/8/K7 w - - 0 1');
+  assert.equal(squareRisk(withKnightOnC4, 'c4', 'n', 'w'), 'risky');
+  const withKnightOnG3 = pieces('k7/8/8/3p4/8/6N1/8/K7 w - - 0 1');
+  assert.equal(squareRisk(withKnightOnG3, 'g3', 'n', 'w'), 'safe');
+});
