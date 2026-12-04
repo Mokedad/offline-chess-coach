@@ -4,6 +4,7 @@ import { BoardView } from './board.js';
 import { analyseThreats, positionMotifs, pieceMap } from './analysis.js';
 import { openingContext, searchOpenings, numberedMoves, normaliseHistory } from './openings.js';
 import { notesFor } from './opening-notes.js';
+import { describeMove } from './move-notes.js';
 
 // Six difficulty tiers requested in the spec. Novice and Easy add deliberate randomness.
 const LEVELS = {
@@ -19,7 +20,7 @@ const STORE_KEY = 'offline-chess-coach:v1';
 const FILES = 'abcdefgh';
 
 const $ = (id) => document.getElementById(id);
-const defaults = { mode: '1p', humanColor: 'w', level: 'normal', flipWhenBlack: true, showEnemy: true, coach: true };
+const defaults = { mode: '1p', humanColor: 'w', level: 'normal', flipWhenBlack: true, showEnemy: false, coach: true };
 
 const state = {
   settings: { ...defaults },
@@ -168,18 +169,24 @@ async function analyseForSideToMove(token) {
 }
 
 function buildCandidates(fen, lines) {
+  const ctx = openingContext(state.openings, state.game.history());
+  const bookBySan = new Map(ctx.next.map((item) => [normaliseHistory([item.san])[0], item.name]));
   return lines
     .filter((line) => line.uci)
     .map((line, i) => {
-      const probe = new Chess(fen);
-      const move = probe.move({ from: line.uci.slice(0, 2), to: line.uci.slice(2, 4), promotion: line.uci[4] });
+      const uci = line.uci;
+      const plain = describeMove(fen, uci);
+      const bookName = bookBySan.get(normaliseHistory([plain.san])[0]) || null;
+      const probe = bookName ? describeMove(fen, uci, bookName) : plain;
       return {
         rank: i,
-        uci: line.uci,
-        from: line.uci.slice(0, 2),
-        to: line.uci.slice(2, 4),
-        promotion: line.uci[4],
-        san: move ? move.san : line.uci,
+        uci,
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        promotion: uci[4],
+        san: probe.san,
+        name: probe.name,
+        note: probe.note,
         score: formatScore(line),
       };
     });
@@ -326,9 +333,11 @@ function renderStatus(coach) {
 
   const threats = coach.threatened.length;
   const captures = coach.capturable.length;
-  $('threat-summary').textContent = settings.coach
-    ? `${threats} piece${threats === 1 ? '' : 's'} threatened · ${captures} capture${captures === 1 ? '' : 's'} available`
-    : 'Coach is off';
+  let summary = threats
+    ? `${threats} of your pieces ${threats === 1 ? 'is' : 'are'} under attack`
+    : 'Nothing of yours is under attack';
+  if (captures) summary += ` · you can capture ${captures === 1 ? 'a piece' : captures + ' pieces'}`;
+  $('threat-summary').textContent = settings.coach ? summary : 'Coach is off';
   $('engine-error').hidden = !(engine && engine.failed);
 }
 
@@ -339,7 +348,7 @@ function renderCandidates(visible) {
   if (!visible || state.candidates.length === 0) {
     const p = document.createElement('p');
     p.className = 'muted';
-    p.textContent = state.thinking ? 'Stockfish is choosing its move…' : (state.game.isGameOver() ? '' : 'Analysing the position…');
+    p.textContent = state.thinking ? 'Stockfish is choosing its move…' : (state.game.isGameOver() ? '' : 'Thinking about the best moves…');
     container.appendChild(p);
     return;
   }
@@ -348,10 +357,12 @@ function renderCandidates(visible) {
     card.className = 'card' + (state.candidateIdx === i ? ' active' : '');
     card.style.setProperty('--c', ['#22c55e', '#14b8c4', '#f5b301'][i]);
     card.dataset.candidate = String(i);
-    card.innerHTML = `<span class="rank">#${i + 1}</span><span class="san"></span><span class="score"></span><span class="hint"></span>`;
-    card.querySelector('.san').textContent = c.san;
+    card.innerHTML = '<span class="top"><span class="rank"></span><span class="score"></span></span><span class="san"></span><span class="name"></span><span class="note"></span>';
+    card.querySelector('.rank').textContent = `#${i + 1}`;
     card.querySelector('.score').textContent = c.score;
-    card.querySelector('.hint').textContent = state.candidateIdx === i ? 'Tap again to play' : 'Tap to select';
+    card.querySelector('.san').textContent = c.san;
+    card.querySelector('.name').textContent = c.name;
+    card.querySelector('.note').textContent = state.candidateIdx === i ? 'Tap again to play it' : c.note;
     container.appendChild(card);
   });
 }

@@ -161,10 +161,10 @@ export function positionMotifs(pieces) {
     // Doubled and isolated pawns
     for (let f = 0; f < 8; f++) {
       const onFile = pawns.filter((sq) => fileOf(sq) === f);
-      if (onFile.length >= 2) notes.push(`${label}: doubled pawns on the ${FILES[f]}-file`);
+      if (onFile.length >= 2) notes.push(`${label}: two pawns stacked on the ${FILES[f]}-file (weaker)`);
       if (onFile.length >= 1 && !pawnFiles.has(f - 1) && !pawnFiles.has(f + 1)) {
-        const iqp = f === 3 ? ' (isolated queen\'s pawn, IQP)' : '';
-        notes.push(`${label}: isolated ${FILES[f]}-pawn${iqp}`);
+        const iqp = f === 3 ? ' (the "lonely queen\'s pawn")' : '';
+        notes.push(`${label}: ${FILES[f]}-pawn has no pawn neighbours to protect it${iqp}`);
       }
     }
 
@@ -176,38 +176,38 @@ export function positionMotifs(pieces) {
         const ranks = enemyPawnFiles.get(ef) || [];
         return ranks.some((er) => (color === 'w' ? er > r : er < r));
       });
-      if (!blocked) notes.push(`${label}: passed ${FILES[f]}-pawn`);
+      if (!blocked) notes.push(`${label}: ${FILES[f]}-pawn has a clear road to promotion`);
     }
 
     // Hanging pawns: two adjacent pawn files with no neighbouring support files
     for (let f = 0; f < 7; f++) {
       if (pawnFiles.has(f) && pawnFiles.has(f + 1) && !pawnFiles.has(f - 1) && !pawnFiles.has(f + 2)) {
-        notes.push(`${label}: hanging pawns on ${FILES[f]} & ${FILES[f + 1]}`);
+        notes.push(`${label}: ${FILES[f]} and ${FILES[f + 1]} pawns stand side by side with no support`);
       }
     }
 
-    if (bishops.length >= 2) notes.push(`${label}: bishop pair`);
+    if (bishops.length >= 2) notes.push(`${label}: has both bishops`);
 
     const homeRank = color === 'w' ? 0 : 7;
     const fianchettoSquares = color === 'w' ? ['g2', 'b2'] : ['g7', 'b7'];
     for (const sq of bishops) {
       if (fianchettoSquares.includes(sq)) {
-        notes.push(`${label}: fianchetto bishop on ${sq} (${sq[0] === 'g' ? 'kingside' : 'queenside'})`);
+        notes.push(`${label}: bishop fianchettoed on ${sq} (aimed down the long diagonal)`);
       }
     }
 
     const king = [...pieces.entries()].find(([, p]) => p.color === color && p.type === 'k');
     if (king && rankOf(king[0]) === homeRank) {
       const kf = fileOf(king[0]);
-      if (kf === 6) notes.push(`${label}: king castled kingside`);
-      if (kf === 2) notes.push(`${label}: king castled queenside`);
+      if (kf === 6) notes.push(`${label} has castled kingside`);
+      if (kf === 2) notes.push(`${label} has castled queenside`);
     }
 
     for (const sq of rooks) {
       const f = fileOf(sq);
       const hasAnyPawn = pawnFiles.has(f) || enemyPawnFiles.has(f);
-      if (!hasAnyPawn) notes.push(`${label}: rook on the open ${FILES[f]}-file`);
-      else if (!pawnFiles.has(f)) notes.push(`${label}: rook on a half-open ${FILES[f]}-file`);
+      if (!hasAnyPawn) notes.push(`${label}: rook on an open file (no pawns in the way)`);
+      else if (!pawnFiles.has(f)) notes.push(`${label}: rook on a half-open file`);
     }
   }
   return notes;

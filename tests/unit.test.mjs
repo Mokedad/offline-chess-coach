@@ -7,6 +7,7 @@ import { Chess } from '../lib/chess.js';
 import { analyseThreats, positionMotifs, pieceMap, attackMap } from '../js/analysis.js';
 import { openingContext, searchOpenings, numberedMoves } from '../js/openings.js';
 import { formatScore } from '../js/engine.js';
+import { describeMove } from '../js/move-notes.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { openings } = JSON.parse(readFileSync(join(root, 'data', 'openings.json'), 'utf8'));
@@ -43,14 +44,14 @@ test('attack map ignores blocked sliding rays', () => {
 
 test('isolated queen pawn is named with book terminology', () => {
   const notes = positionMotifs(pieces('k7/pp3ppp/8/8/8/8/PP1P1PPP/K7 w - - 0 1'));
-  assert.ok(notes.some((n) => n.includes('isolated d-pawn') && n.includes('IQP')));
+  assert.ok(notes.some((n) => n.includes('d-pawn has no pawn neighbours') && n.includes('lonely queen')));
 });
 
 test('fianchetto and castling are recognised', () => {
   const notes = positionMotifs(pieces('rnbq1rk1/pppp1ppp/5n2/4p3/2B1P1b1/5N2/PPPP1PPP/RNBQK2R w KQ - 0 1'));
   assert.ok(!notes.some((n) => n.includes('fianchetto')));
   const fianchetto = positionMotifs(pieces('k7/8/8/8/8/8/6B1/K7 w - - 0 1'));
-  assert.ok(fianchetto.some((n) => n.includes('fianchetto bishop on g2')));
+  assert.ok(fianchetto.some((n) => n.includes('fianchettoed on g2')));
 });
 
 test('opening lookup names the Najdorf and offers book continuations', () => {
@@ -93,4 +94,18 @@ test('score formatting from side-to-move perspective', () => {
   assert.equal(formatScore({ cp: -120 }), '-1.2');
   assert.equal(formatScore({ mate: 3 }), 'M3');
   assert.equal(formatScore({ mate: -2 }), '-M2');
+});
+
+test('moves get plain-language names and notes', () => {
+  const start = new Chess().fen();
+  assert.equal(describeMove(start, 'e2e4').name, "King's Pawn Opening");
+  assert.equal(describeMove(start, 'd2d4').name, "Queen's Pawn Opening");
+  assert.equal(describeMove(start, 'g1f3').name, 'Knight move');
+  assert.equal(describeMove(start, 'g1f3').note, 'Gets a knight off the back rank');
+  assert.equal(describeMove(start, 'e2e4', 'Italian Game: Giuoco Piano').name, 'Italian Game');
+  const capture = describeMove('k7/8/8/3q4/8/1B6/8/K7 w - - 0 1', 'b3d5');
+  assert.equal(capture.name, 'Takes the queen');
+  assert.match(capture.note, /Wins a queen/);
+  const check = describeMove('k7/8/1K6/8/8/8/8/7R w - - 0 1', 'h1h8');
+  assert.equal(check.name, 'Checkmate');
 });

@@ -52,7 +52,7 @@
       <div class="legend-row" aria-label="Marker legend">
         <span><i class="key key-red-ring"></i>Hanging</span>
         <span><i class="key key-red-corner"></i>Capturable</span>
-        <span><i class="key key-red-dot"></i>Enemy control</span>
+        <span><i class="key key-red-dot"></i>Opponent covers</span>
         <span><i class="key key-arrow-1"></i>#1</span>
         <span><i class="key key-arrow-2"></i>#2</span>
         <span><i class="key key-arrow-3"></i>#3</span>
@@ -60,7 +60,7 @@
 
       <h2 class="section-title">Top 3 moves</h2>
       <div id="candidates" class="cards"></div>
-      <p class="muted small">Tap a card or arrow once to select it, tap again to play it.</p>
+      <p class="muted small">Tap a card or arrow once to see it, tap again to play it.</p>
 
       <section class="panel">
         <h2>Opening</h2>
@@ -71,7 +71,7 @@
       </section>
 
       <section class="panel">
-        <h2>Position names</h2>
+        <h2>What's happening</h2>
         <ul id="motifs" class="motifs"></ul>
       </section>
     </section>
@@ -79,7 +79,7 @@
     <!-- ================= OPENINGS ================= -->
     <section id="openings-view" hidden>
       <section class="panel">
-        <h2>Opening techniques</h2>
+        <h2>Opening ideas</h2>
         <ul class="principles">
           <li><strong>Fight for the centre.</strong> Pawns on e4/d4 (or d5/e5 for Black), or control it from the flanks with knights and fianchetto bishops.</li>
           <li><strong>Develop knights before bishops</strong>, and bishops to open diagonals before you move the queen out.</li>
@@ -150,7 +150,7 @@
         <label class="check"><input id="flip-when-black" type="checkbox"> Flip board when Black moves</label>
       </div>
       <label class="check"><input id="coach-on" type="checkbox"> Coach: top 3 moves and red markers</label>
-      <label class="check"><input id="show-enemy" type="checkbox"> Show squares the opponent controls</label>
+      <label class="check"><input id="show-enemy" type="checkbox"> Show squares the opponent covers</label>
 
       <button id="start-btn" class="btn primary wide">Start</button>
       <button class="btn ghost wide" data-close="setup">Cancel</button>
