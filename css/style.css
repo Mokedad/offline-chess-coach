@@ -50,7 +50,7 @@ main { max-width: 640px; margin: 0 auto; padding: 10px 10px 0; }
 /* ---------- Action buttons ---------- */
 .actions {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
   margin-bottom: 8px;
 }
@@ -413,3 +413,18 @@ main { max-width: 640px; margin: 0 auto; padding: 10px 10px 0; }
   main { padding-top: 18px; }
   .cards { gap: 12px; }
 }
+
+/* ---------- Minimal top area ---------- */
+.topline { text-align: center; margin-bottom: 8px; }
+.topline .status { margin: 2px 0 2px; }
+.topline .last-move { margin: 0 0 2px; min-height: 0; font-size: 0.85rem; }
+.opening-line { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--accent); }
+details.more {
+  margin-top: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+}
+details.more summary { font-weight: 700; color: var(--accent); cursor: pointer; font-size: 0.9rem; }
+details.more h3 { font-size: 0.9rem; margin: 12px 0 4px; color: var(--accent); }

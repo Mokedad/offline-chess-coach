@@ -572,11 +572,10 @@ function bindOpenings() {
 function bindPlay() {
   $('new-btn').addEventListener('click', () => { syncSetupControls(); openModal('setup'); });
   $('undo-btn').addEventListener('click', undo);
-  $('flip-btn').addEventListener('click', () => { state.flipped = !state.flipped; render(); });
-  $('coach-btn').addEventListener('click', () => {
-    state.settings.coach = !state.settings.coach;
-    save();
-    refresh();
+  $('flip-now').addEventListener('click', () => {
+    state.flipped = !state.flipped;
+    closeModal('setup');
+    render();
   });
   $('candidates').addEventListener('click', (e) => {
     const card = e.target.closest('[data-candidate]');
