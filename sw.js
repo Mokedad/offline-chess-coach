@@ -1,5 +1,5 @@
 // Offline cache for the chess coach. Bump CACHE when any shipped file changes.
-const CACHE = 'offline-chess-coach-v2';
+const CACHE = 'offline-chess-coach-v3';
 const ASSETS = [
   './',
   './index.html',

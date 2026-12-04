@@ -80,7 +80,7 @@ export class BoardView {
           svg.setAttribute('class', 'piece ' + (piece.color === 'w' ? 'white' : 'black'));
           svg.setAttribute('viewBox', '0 0 45 45');
           const use = document.createElementNS(SVG_NS, 'use');
-          use.setAttribute('href', `#${piece.type}`);
+          use.setAttribute('href', `#${piece.color === 'w' ? 'w' : 'b'}-${piece.type}`);
           svg.appendChild(use);
           cell.appendChild(svg);
         }

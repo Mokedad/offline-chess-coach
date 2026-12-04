@@ -453,7 +453,7 @@ function renderPromotion() {
   for (const btn of modal.querySelectorAll('[data-promote]')) {
     const svg = btn.querySelector('svg');
     svg.setAttribute('class', `piece ${colourClass}`);
-    svg.querySelector('use').setAttribute('href', `#${btn.dataset.promote}`);
+    svg.querySelector('use').setAttribute('href', `#${state.game.turn()}-${btn.dataset.promote}`);
   }
 }
 
