@@ -125,7 +125,7 @@ export class BoardView {
     pieceEl.style.transition = 'none';
     pieceEl.style.transform = `translate(${a.left - b.left}px, ${a.top - b.top}px)`;
     pieceEl.getBoundingClientRect(); // force reflow so the start position is applied
-    pieceEl.style.transition = `transform ${ms}ms ease-in-out`;
+    pieceEl.style.transition = `transform ${ms}ms linear`;
     pieceEl.style.transform = '';
   }
 
