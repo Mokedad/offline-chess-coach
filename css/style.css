@@ -197,7 +197,8 @@ main { max-width: 640px; margin: 0 auto; padding: 10px 10px 0; }
   pointer-events: none;
   z-index: 4;
 }
-.overlay .arrow-hit { pointer-events: stroke; cursor: pointer; }
+.last-move { text-align: center; margin: 4px 0 2px; font-size: 0.85rem; color: var(--ink); min-height: 1.2em; }
+.last-move strong { color: var(--accent); }
 
 /* ---------- Legend ---------- */
 .legend { text-align: center; font-size: 0.85rem; color: var(--muted); margin: 8px 0 4px; }

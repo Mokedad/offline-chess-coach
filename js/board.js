@@ -142,24 +142,14 @@ export class BoardView {
       line.setAttribute('x2', x2);
       line.setAttribute('y2', y2);
       line.setAttribute('stroke', ARROW_COLORS[arrow.rank]);
-      line.setAttribute('stroke-width', selected ? '0.2' : '0.14');
+      line.setAttribute('stroke-width', selected ? '0.16' : '0.1');
       line.setAttribute('stroke-linecap', 'round');
-      line.setAttribute('opacity', selected || arrow.rank === 0 ? '0.92' : '0.78');
+      line.setAttribute('opacity', selected ? '0.6' : '0.3');
       line.setAttribute('marker-end', `url(#ah-${arrow.rank})`);
       line.setAttribute('class', 'arrow');
       svg.appendChild(line);
 
-      // Wide invisible hit target so the arrow can be tapped on a phone.
-      const hit = document.createElementNS(SVG_NS, 'line');
-      hit.setAttribute('x1', x1);
-      hit.setAttribute('y1', y1);
-      hit.setAttribute('x2', x2);
-      hit.setAttribute('y2', y2);
-      hit.setAttribute('stroke', 'transparent');
-      hit.setAttribute('stroke-width', '0.6');
-      hit.setAttribute('data-arrow', String(index));
-      hit.setAttribute('class', 'arrow-hit');
-      svg.appendChild(hit);
+      // Arrows are display-only: taps on pieces always reach the board; cards select suggestions.
     });
   }
 }

@@ -29,6 +29,8 @@ const state = {
   selected: null,
   targets: new Set(),
   lastMove: null,
+  lastInfo: null,
+  previousInfo: null,
   candidates: [],
   candidateIdx: null,
   thinking: false,
@@ -88,6 +90,8 @@ function clearSelection() {
 function newGame() {
   state.game = new Chess();
   state.lastMove = null;
+  state.lastInfo = null;
+  state.previousInfo = null;
   state.candidateIdx = null;
   clearSelection();
   state.activeOpening = null;
@@ -145,10 +149,13 @@ async function playEngineMove(token) {
     render();
     return;
   }
+  const info = describeMove(state.game.fen(), uci);
   const move = state.game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
   state.thinking = false;
   if (move) {
     state.lastMove = { from: move.from, to: move.to };
+    state.previousInfo = state.lastInfo;
+    state.lastInfo = { ...info, by: 'Stockfish' };
     save();
   }
   refresh();
@@ -200,9 +207,12 @@ function playMove(from, to, promotion) {
     render();
     return;
   }
+  const info = describeMove(state.game.fen(), from + to + (promotion || ''));
   const move = state.game.move({ from, to, promotion });
   if (!move) return;
   state.lastMove = { from: move.from, to: move.to };
+  state.previousInfo = null;
+  state.lastInfo = { ...info, by: 'You' };
   clearSelection();
   state.candidateIdx = null;
   save();
@@ -255,6 +265,7 @@ function undo() {
   if (state.settings.mode === '1p' && state.game.turn() !== humanColor()) state.game.undo();
   const last = state.game.history({ verbose: true }).pop();
   state.lastMove = last ? { from: last.from, to: last.to } : null;
+  state.lastInfo = null;
   clearSelection();
   save();
   refresh();
@@ -297,11 +308,36 @@ function render() {
   });
 
   renderStatus(coach);
+  renderLastMove();
   renderCandidates(arrowsVisible);
   renderOpening();
   renderMotifs(pieces);
   renderPromotion();
   $('undo-btn').disabled = game.history().length === 0 || state.thinking;
+}
+
+function describeLine(info) {
+  return `${info.by} played ${info.san}: ${info.name}${info.note ? ' — ' + info.note : ''}`;
+}
+
+function renderLastMove() {
+  const el = $('last-move');
+  const info = state.lastInfo;
+  if (!info) {
+    el.textContent = '';
+    return;
+  }
+  const lines = [];
+  if (state.previousInfo) lines.push(describeLine(state.previousInfo));
+  lines.push(describeLine(info));
+  el.innerHTML = '';
+  el.append(...lines.map((text, i) => {
+    const span = document.createElement('span');
+    span.className = 'last-line';
+    if (i === 0 && lines.length > 1) span.classList.add('muted');
+    span.textContent = text;
+    return span;
+  }));
 }
 
 function findKing(pieces, color) {
