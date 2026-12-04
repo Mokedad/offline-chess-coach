@@ -111,21 +111,31 @@ export class BoardView {
       }
     }
     this.squares.replaceChildren(frag);
-    if (state.animate) this.animateMove(state.animate);
+    if (state.animate) this.anim = { ...state.animate, start: performance.now() };
+    if (this.anim) this.animateMove(this.anim);
     this.renderArrows(state.arrows || [], flipped, state.selectedArrow);
   }
 
-  animateMove({ from, to, ms }) {
+  // Slides the moved piece from its start square to its destination. The slide is remembered
+  // so that a redraw during the slide (e.g. coach analysis arriving) resumes it instead of cutting it short.
+  animateMove(anim) {
+    const { from, to, ms, start } = anim;
+    const remaining = ms - (performance.now() - start);
+    if (remaining <= 0) {
+      this.anim = null;
+      return;
+    }
     const fromEl = this.squares.querySelector(`[data-sq="${from}"]`);
     const toEl = this.squares.querySelector(`[data-sq="${to}"]`);
     const pieceEl = toEl && toEl.querySelector('.piece');
     if (!fromEl || !pieceEl) return;
     const a = fromEl.getBoundingClientRect();
     const b = toEl.getBoundingClientRect();
+    const share = remaining / ms;
     pieceEl.style.transition = 'none';
-    pieceEl.style.transform = `translate(${a.left - b.left}px, ${a.top - b.top}px)`;
+    pieceEl.style.transform = `translate(${(a.left - b.left) * share}px, ${(a.top - b.top) * share}px)`;
     pieceEl.getBoundingClientRect(); // force reflow so the start position is applied
-    pieceEl.style.transition = `transform ${ms}ms linear`;
+    pieceEl.style.transition = `transform ${Math.round(remaining)}ms linear`;
     pieceEl.style.transform = '';
   }
 
