@@ -131,6 +131,9 @@ function refresh() {
 async function playEngineMove(token) {
   state.thinking = true;
   render();
+  // Pause after the player's move so the opponent doesn't reply instantly.
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  if (token !== state.token) return;
   const level = LEVELS[state.settings.level];
   const fen = state.game.fen();
   let uci = null;
