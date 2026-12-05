@@ -250,6 +250,7 @@ main { max-width: 640px; margin: 0 auto; padding: 10px 10px 0; }
   box-shadow: 0 1px 2px rgba(60, 30, 10, 0.08);
 }
 .card.active { border-color: var(--c); box-shadow: 0 0 0 2px var(--c) inset; background: color-mix(in srgb, var(--c) 12%, #fff); }
+.card { scroll-margin-bottom: 96px; }
 .card:active { transform: scale(0.98); background: color-mix(in srgb, var(--c) 8%, #fff); }
 .card .badge {
   width: 36px;

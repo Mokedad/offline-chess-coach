@@ -496,6 +496,8 @@ function renderCandidates(visible) {
     card.className = 'card' + (state.candidateIdx === i ? ' active' : '');
     card.style.setProperty('--c', ['#22c55e', '#14b8c4', '#f5b301'][i]);
     card.dataset.candidate = String(i);
+    // Stop the browser focusing the card on press, which can scroll the page under the finger.
+    card.addEventListener('pointerdown', (e) => e.preventDefault());
     card.innerHTML = '<span class="badge"></span><span class="body"><span class="line1"><span class="san"></span><span class="name"></span></span><span class="note"></span></span><span class="score"></span>';
     card.querySelector('.badge').textContent = String(i + 1);
     card.querySelector('.score').textContent = c.score;
@@ -732,7 +734,12 @@ function bindPlay() {
   });
   $('candidates').addEventListener('click', (e) => {
     const card = e.target.closest('[data-candidate]');
-    if (card) keepScroll(() => handleCandidateTap(Number(card.dataset.candidate)));
+    if (card) {
+      keepScroll(() => handleCandidateTap(Number(card.dataset.candidate)));
+      // Browsers can scroll after the click handler returns; restore again on the next frame.
+      const { scrollX, scrollY } = window;
+      requestAnimationFrame(() => window.scrollTo(scrollX, scrollY));
+    }
   });
   $('book-next').addEventListener('click', (e) => {
     const chip = e.target.closest('[data-book-san]');
