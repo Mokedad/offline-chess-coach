@@ -256,6 +256,14 @@ function playCandidate(index) {
   playMove(candidate.from, candidate.to, candidate.promotion);
 }
 
+function keepScroll(fn) {
+  const x = window.scrollX;
+  const y = window.scrollY;
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  fn();
+  window.scrollTo(x, y);
+}
+
 function handleCandidateTap(index) {
   if (!allowedToMove()) return;
   if (state.candidateIdx === index) {
@@ -724,7 +732,7 @@ function bindPlay() {
   });
   $('candidates').addEventListener('click', (e) => {
     const card = e.target.closest('[data-candidate]');
-    if (card) handleCandidateTap(Number(card.dataset.candidate));
+    if (card) keepScroll(() => handleCandidateTap(Number(card.dataset.candidate)));
   });
   $('book-next').addEventListener('click', (e) => {
     const chip = e.target.closest('[data-book-san]');
