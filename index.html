@@ -20,8 +20,8 @@
   </svg>
 
   <header class="topbar">
-    <h1>Offline Chess Coach</h1>
-    <p id="status-sub" class="sub"></p>
+    <h1>Chess Coach</h1>
+    <p id="status-sub" class="sub" hidden></p>
   </header>
 
   <main>
@@ -43,9 +43,10 @@
       <div class="board-wrap">
         <div id="board" class="board"></div>
         <div id="game-over" class="result-box" hidden>
-          <h3 id="result-title"></h3>
-          <p id="result-sub"></p>
-          <p class="slider-title">Difficulty</p>
+          <button id="result-close" class="result-close" aria-label="View the final board">✕</button>
+          <div id="result-icon" class="result-icon" aria-hidden="true"></div>
+          <h3 id="result-title" class="sr-only"></h3>
+          <p id="result-sub" class="result-reason"></p>
           <div id="level-slider" class="slider" role="radiogroup" aria-label="Difficulty">
             <div class="track"></div>
             <div id="knob" class="knob"></div>
@@ -56,10 +57,13 @@
             <button class="tick" data-level="advanced" style="left:80%" aria-label="Advanced"></button>
             <button class="tick" data-level="master" style="left:100%" aria-label="Chess Master"></button>
           </div>
-          <p class="slider-labels"><span>Novice</span><span id="slider-current"></span><span>Master</span></p>
-          <button id="again-btn" class="btn primary wide">Play again</button>
-          <button id="menu-btn" class="link-back centre">Change settings</button>
+          <p class="slider-labels"><span id="slider-current"></span></p>
+          <div class="result-actions">
+            <button id="again-btn" class="icon-btn primary" aria-label="Play again">↻</button>
+            <button id="menu-btn" class="icon-btn" aria-label="Change settings">⚙</button>
+          </div>
         </div>
+        <button id="result-open" class="result-open" aria-label="Show the result" hidden>🏁</button>
       </div>
 
       <p id="threat-summary" class="legend"></p>

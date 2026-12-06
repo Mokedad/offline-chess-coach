@@ -36,6 +36,7 @@ const state = {
   candidates: [],
   candidateIdx: null,
   thinking: false,
+  resultDismissed: false,
   token: 0,
   pendingPromotion: null,
   openings: [],
@@ -361,11 +362,14 @@ function render() {
   renderPromotion();
   $('undo-btn').disabled = game.history().length === 0 || state.thinking;
   const over = game.isGameOver();
-  $('game-over').hidden = !over;
+  if (!over) state.resultDismissed = false;
+  $('game-over').hidden = !over || state.resultDismissed;
+  $('result-open').hidden = !over || !state.resultDismissed;
   if (over) {
     const result = resultText(game);
     $('result-title').textContent = result.title;
     $('result-sub').textContent = result.sub;
+    $('result-icon').textContent = resultSymbol(game);
   }
   renderLevelBar();
 }
@@ -395,6 +399,14 @@ function renderLastMove() {
 }
 
 /** Win or draw text for a finished game. */
+// Game-app style result symbol: trophy for a win, flag for a loss, handshake for a draw.
+function resultSymbol(game) {
+  if (!game.isCheckmate()) return '🤝';
+  const winner = game.turn() === 'w' ? 'b' : 'w';
+  if (state.settings.mode === '2p') return '🏆';
+  return winner === humanColor() ? '🏆' : '🏳️';
+}
+
 function resultText(game) {
   if (game.isCheckmate()) {
     const winner = game.turn() === 'w' ? 'Black' : 'White';
@@ -725,6 +737,8 @@ function bindOpenings() {
 function bindPlay() {
   $('new-btn').addEventListener('click', () => { syncSetupControls(); openModal('setup'); });
   $('again-btn').addEventListener('click', () => newGame());
+  $('result-close').addEventListener('click', () => { state.resultDismissed = true; render(); });
+  $('result-open').addEventListener('click', () => { state.resultDismissed = false; render(); });
   $('menu-btn').addEventListener('click', () => { syncSetupControls(); openModal('setup'); });
   $('undo-btn').addEventListener('click', undo);
   $('flip-now').addEventListener('click', () => {

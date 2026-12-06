@@ -32,18 +32,26 @@ body {
 .topbar {
   background: linear-gradient(180deg, #d89b5f 0%, #b77c4a 100%);
   color: #fff7ea;
-  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  height: calc(40px + env(safe-area-inset-top));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top) 16px 0;
+  overflow: hidden;
   text-align: center;
   box-shadow: 0 2px 6px rgba(60, 30, 10, 0.35);
 }
 .topbar h1 {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.25rem;
+  font-size: 1.05rem;
+  line-height: 1;
   letter-spacing: 0.02em;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
 }
-.sub { margin: 2px 0 0; font-size: 0.8rem; opacity: 0.9; }
+.sub { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 main { max-width: 640px; margin: 0 auto; padding: 10px 10px 0; }
 
@@ -605,3 +613,26 @@ html, body, button, .board, .board *, .card, .chip, .btn, select, summary {
 }
 .slider-labels { display: flex; justify-content: space-between; align-items: center; margin: 2px 0 10px !important; font-size: 0.7rem; font-weight: 700; color: var(--muted); }
 .slider-labels #slider-current { font-size: 0.95rem; color: var(--ink); font-weight: 800; }
+
+/* ---------- End-of-game box (icon style) ---------- */
+.result-close {
+  position: absolute; top: 6px; right: 8px; width: 30px; height: 30px; border: 0;
+  border-radius: 50%; background: rgba(120, 70, 30, 0.12); color: var(--accent);
+  font-size: 0.95rem; font-weight: 800; cursor: pointer; line-height: 1;
+}
+.result-icon { font-size: 3rem; line-height: 1.1; margin: 4px 0 2px; }
+.result-reason { margin: 0 0 6px !important; font-size: 0.8rem; color: var(--muted); }
+.result-box .slider-title { display: none; }
+.result-box .slider-labels { margin: 4px 0 6px !important; }
+.result-actions { display: flex; justify-content: center; gap: 16px; margin-top: 10px; }
+.icon-btn {
+  appearance: none; width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--accent);
+  background: #fff; color: var(--accent); font-size: 1.6rem; font-weight: 800; line-height: 1;
+  cursor: pointer; display: grid; place-items: center; touch-action: manipulation;
+}
+.icon-btn.primary { background: var(--accent); color: #fff; }
+.result-open {
+  position: absolute; top: 8px; right: 8px; z-index: 5; width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid var(--accent); background: #fff; font-size: 1.2rem; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
