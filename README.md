@@ -19,6 +19,12 @@ name of the opening and pawn structure from the chess books. Installable on a ph
 - **Openings tab** (replaces puzzles): opening techniques, a searchable list of 3,865 named
   lines, plans and watch-outs for the main opening families, and "Load on board and play".
 - New, Undo, Flip, and Coach on/off. Games resume after reloading (saved in the browser).
+- **Hints on request**: show the top 3 moves every turn, or only when you tap **Hint** (setup sheet → More options).
+- **Resign** (tap twice), and an end-of-game line on how often you played one of the coach's top 3 moves.
+- Player strips above and below the board with the pieces each side has taken and the material lead.
+- Small touches: eased piece slides (same length as before), a lifted picked-up piece, a ring on captures,
+  a pulsing check square, and move sounds made in code with Web Audio (no sound files; can be turned off).
+  All motion follows the phone's Reduce Motion setting.
 
 ## Run it locally
 The app uses ES modules and a Web Worker, so it must be served over HTTP (not opened as a file).
@@ -63,6 +69,8 @@ js/engine-core.js   Coach engine: move generator, evaluation, search (pure, test
 js/engine-worker.js Runs the engine in a Web Worker
 js/monetization*.js Ads and Remove ads (iOS app only, off by default)
 js/board.js         Board, arrows, red markers
+js/game-extras.js   Captured pieces and the end-of-game coach summary
+js/sound.js         Move sounds made with Web Audio
 js/analysis.js      Attacks, threats, captures, pawn-structure names (pure, tested)
 js/openings.js      Opening lookup and book continuations (pure, tested)
 js/opening-notes.js Plans and watch-outs for main opening families

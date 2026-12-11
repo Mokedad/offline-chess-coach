@@ -37,10 +37,14 @@ function pieceElement(piece) {
   return img;
 }
 
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const reducedMotion = () => Boolean(globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
 export class BoardView {
   constructor(el, { onSquare, onArrow }) {
     this.el = el;
     this.anims = [];
+    this.frame = 0;
     this.onSquare = onSquare;
     this.onArrow = onArrow;
     this.squares = document.createElement('div');
@@ -72,6 +76,7 @@ export class BoardView {
    */
   render(state) {
     const { flipped } = state;
+    this.lastFlipped = flipped;
     const threatMap = new Map((state.threatened || []).map((t) => [t.sq, t.kind]));
     const captureMap = new Map((state.capturable || []).map((t) => [t.sq, t.kind]));
     const last = state.last || {};
@@ -112,30 +117,56 @@ export class BoardView {
       }
     }
     this.squares.replaceChildren(frag);
-    if (state.animate) this.anims.push({ ...state.animate, start: performance.now() });
-    this.anims = this.anims.filter((anim) => this.animateMove(anim));
+    if (state.animate && !reducedMotion()) this.anims.push({ ...state.animate, start: performance.now() });
+    this.stepAnims(performance.now());
     this.renderArrows(state.arrows || [], flipped, state.selectedArrow);
   }
 
-  // Slides the moved piece from its start square to its destination. The slide is remembered
-  // so that a redraw during the slide (e.g. coach analysis arriving) resumes it instead of cutting it short.
-  animateMove(anim) {
-    const { from, to, ms, start } = anim;
-    const remaining = ms - (performance.now() - start);
-    if (remaining <= 0) return false;
-    const fromEl = this.squares.querySelector(`[data-sq="${from}"]`);
-    const toEl = this.squares.querySelector(`[data-sq="${to}"]`);
-    const pieceEl = toEl && toEl.querySelector('.piece');
-    if (!fromEl || !pieceEl) return false;
-    const a = fromEl.getBoundingClientRect();
-    const b = toEl.getBoundingClientRect();
-    const share = remaining / ms;
-    pieceEl.style.transition = 'none';
-    pieceEl.style.transform = `translate(${(a.left - b.left) * share}px, ${(a.top - b.top) * share}px)`;
-    pieceEl.getBoundingClientRect(); // force reflow so the start position is applied
-    pieceEl.style.transition = `transform ${Math.round(remaining)}ms linear`;
-    pieceEl.style.transform = '';
-    return true;
+  // Slides moved pieces from their start squares to their destinations with a gentle ease in and
+  // out. Each frame looks the piece up again, so a redraw during the slide (e.g. coach analysis
+  // arriving) carries on from the same point instead of cutting it short. The length of each slide
+  // comes from the caller and is not changed here.
+  stepAnims(now) {
+    this.anims = this.anims.filter((anim) => {
+      const toEl = this.squares.querySelector(`[data-sq="${anim.to}"]`);
+      const fromEl = this.squares.querySelector(`[data-sq="${anim.from}"]`);
+      const pieceEl = toEl && toEl.querySelector('.piece');
+      const progress = Math.min(1, (now - anim.start) / anim.ms);
+      if (!fromEl || !pieceEl || progress >= 1) {
+        if (pieceEl) {
+          pieceEl.style.transform = '';
+          pieceEl.classList.remove('moving');
+        }
+        if (toEl && anim.capture && progress >= 1) this.burst(anim.to);
+        return false;
+      }
+      const a = fromEl.getBoundingClientRect();
+      const b = toEl.getBoundingClientRect();
+      const left = 1 - easeInOut(progress);
+      pieceEl.style.transition = 'none';
+      pieceEl.style.transform = `translate(${(a.left - b.left) * left}px, ${(a.top - b.top) * left}px)`;
+      pieceEl.classList.add('moving');
+      return true;
+    });
+    if (this.anims.length && !this.frame) {
+      this.frame = requestAnimationFrame((t) => {
+        this.frame = 0;
+        this.stepAnims(t);
+      });
+    }
+  }
+
+  // A short ring on the square where a piece was taken.
+  burst(sq) {
+    const flipped = this.lastFlipped;
+    const { col, row } = squareToCoords(sq, flipped);
+    const ring = document.createElement('div');
+    ring.className = 'burst';
+    ring.style.left = `${col * 12.5}%`;
+    ring.style.top = `${row * 12.5}%`;
+    ring.addEventListener('animationend', () => ring.remove());
+    this.el.appendChild(ring);
+    setTimeout(() => ring.remove(), 1200);
   }
 
   label(text, cls) {

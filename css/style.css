@@ -645,3 +645,88 @@ html, body, button, .board, .board *, .card, .chip, .btn, select, summary {
   border: 1px solid var(--accent); background: #fff; font-size: 1.2rem; cursor: pointer;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
+
+/* ---------- Player strips, game controls and small polish ---------- */
+.actions { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 10px 0 4px; }
+.actions .btn { padding: 10px 4px; font-size: 0.9rem; }
+.btn { transition: transform 0.08s ease, filter 0.08s ease; }
+.btn:active:not(:disabled) { transform: translateY(1px) scale(0.98); filter: brightness(0.96); }
+#resign-btn.armed { background: linear-gradient(180deg, #fff1f3, #fbd5dd); color: #9f1239; border-color: #f1a7b8; }
+
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 28px;
+  padding: 0 2px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+#strip-top { margin-bottom: 6px; }
+#strip-bottom { margin-top: 8px; }
+.strip .player { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 6px; }
+.strip .player::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+  flex: 0 0 auto;
+  transition: background 0.2s ease;
+}
+.strip.to-move { color: var(--ink); }
+.strip.to-move .player::before { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); }
+.strip.thinking .player::after { content: "…"; animation: blink 1.2s steps(2, start) infinite; }
+.captured { display: inline-flex; align-items: center; flex-wrap: nowrap; overflow: hidden; }
+.captured .cap { width: 18px; height: 18px; object-fit: contain; margin-left: -5px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); }
+.captured .cap:first-child { margin-left: 0; }
+.captured .lead { margin-left: 6px; font-size: 0.78rem; color: var(--accent); }
+@keyframes blink { to { visibility: hidden; } }
+
+/* Keep the board and its controls on screen on short phones and in landscape. */
+#play-view .board-wrap { width: min(100%, max(280px, calc(100dvh - 330px - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--ad-height, 0px)))); margin: 0 auto; }
+#play-view .strip, #play-view .actions { width: min(100%, max(280px, calc(100dvh - 330px - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--ad-height, 0px)))); margin-left: auto; margin-right: auto; }
+
+/* Board frame: a soft bevel on the wooden border. */
+.board { box-shadow: 0 8px 22px rgba(50, 25, 5, 0.35), 0 0 0 6px #7a4a24, 0 0 0 7px #5a3418, inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
+
+/* Pieces: a lifted look while picked up or sliding. */
+.piece { transition: transform 0.12s ease, filter 0.12s ease; }
+.sq.selected .piece { transform: translateY(-5%) scale(1.07); filter: drop-shadow(0 5px 3px rgba(0, 0, 0, 0.35)); }
+.piece.moving { z-index: 5; filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.35)); }
+
+/* Legal-move dots grow in rather than popping. */
+.sq.target::before { animation: dot-in 0.16s ease-out; }
+@keyframes dot-in { from { transform: translate(-50%, -50%) scale(0.2); opacity: 0; } }
+
+/* Check: the king's square pulses gently. */
+.sq.check { animation: check-pulse 1.4s ease-in-out infinite; }
+@keyframes check-pulse { 50% { filter: brightness(1.12); } }
+
+/* Capture: a short ring where the piece was taken. */
+.burst {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  z-index: 6;
+  pointer-events: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(255, 214, 102, 0.9), 0 0 14px rgba(255, 190, 60, 0.7);
+  animation: burst 0.55s ease-out forwards;
+}
+@keyframes burst {
+  from { transform: scale(0.4); opacity: 1; }
+  to { transform: scale(1.35); opacity: 0; }
+}
+
+/* Result card eases in, with a short line on how the game went. */
+.result-box { animation: result-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2); max-height: 94%; overflow: auto; }
+@keyframes result-in { from { transform: translate(-50%, -46%) scale(0.88); opacity: 0; } }
+.result-box .result-summary { margin: -6px 0 10px; font-size: 0.8rem; color: var(--ink); line-height: 1.35; }
+
+@media (prefers-reduced-motion: reduce) {
+  .burst, .result-box, .sq.target::before, .sq.check, .strip.thinking .player::after { animation: none; }
+  .piece, .btn { transition: none; }
+}

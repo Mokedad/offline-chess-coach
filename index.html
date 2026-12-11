@@ -33,12 +33,12 @@
         <p id="opening-name" class="opening-line">Starting position</p>
       </div>
 
-      <nav class="actions" aria-label="Game controls">
-        <button id="new-btn" class="btn">New game</button>
-        <button id="undo-btn" class="btn">Undo</button>
-      </nav>
-
       <div id="engine-error" class="error" hidden>The computer opponent failed to load. Please close and reopen the app.</div>
+
+      <div id="strip-top" class="strip">
+        <span id="player-top" class="player"></span>
+        <span id="captured-top" class="captured" aria-label="Pieces taken"></span>
+      </div>
 
       <div class="board-wrap">
         <div id="board" class="board"></div>
@@ -47,6 +47,7 @@
           <div id="result-icon" class="result-icon" aria-hidden="true"></div>
           <h3 id="result-title" class="sr-only"></h3>
           <p id="result-sub" class="result-reason"></p>
+          <p id="result-summary" class="result-summary" hidden></p>
           <div id="level-slider" class="slider" role="radiogroup" aria-label="Difficulty">
             <div class="track"></div>
             <div id="knob" class="knob"></div>
@@ -65,6 +66,18 @@
         </div>
         <button id="result-open" class="result-open" aria-label="Show the result" hidden>🏁</button>
       </div>
+
+      <div id="strip-bottom" class="strip">
+        <span id="player-bottom" class="player"></span>
+        <span id="captured-bottom" class="captured" aria-label="Pieces taken"></span>
+      </div>
+
+      <nav class="actions" aria-label="Game controls">
+        <button id="new-btn" class="btn">New game</button>
+        <button id="undo-btn" class="btn">Undo</button>
+        <button id="hint-btn" class="btn" hidden>Hint</button>
+        <button id="resign-btn" class="btn">Resign</button>
+      </nav>
 
       <p id="threat-summary" class="legend"></p>
 
@@ -171,6 +184,14 @@
       <details class="more-options">
         <summary>More options</summary>
         <label class="check"><input id="coach-on" type="checkbox"> Show the top 3 moves</label>
+        <div id="hints-row" class="setting">
+          <label class="field-label" for="hints-select">Top 3 moves</label>
+          <select id="hints-select" class="select">
+            <option value="always">Every move</option>
+            <option value="tap">When I tap Hint</option>
+          </select>
+        </div>
+        <label class="check"><input id="sound-on" type="checkbox"> Move sounds</label>
         <label class="check"><input id="show-enemy" type="checkbox"> Show squares the opponent covers</label>
         <div id="flip-row" hidden>
           <label class="check"><input id="flip-when-black" type="checkbox"> Flip the board when Black moves</label>

@@ -7,6 +7,8 @@ import { notesFor } from './opening-notes.js';
 import { describeMove } from './move-notes.js';
 import { MONETIZATION } from './monetization-config.js';
 import { createMonetization, whenDeviceReady } from './monetization.js';
+import { capturedPieces, recordCoachMove, coachSummary } from './game-extras.js';
+import { createSounds } from './sound.js';
 
 // Six difficulty tiers. Depth is in plies for the coach engine; skill (0-20) makes the
 // lower levels choose plausible second-best moves; Novice also plays some random moves.
@@ -24,7 +26,8 @@ const STORE_KEY = 'offline-chess-coach:v1';
 const FILES = 'abcdefgh';
 
 const $ = (id) => document.getElementById(id);
-const defaults = { mode: '1p', humanColor: 'w', level: 'normal', flipWhenBlack: true, showEnemy: false, coach: true };
+// hints: 'always' shows the top 3 moves every turn; 'tap' keeps them hidden until you tap Hint.
+const defaults = { mode: '1p', humanColor: 'w', level: 'normal', flipWhenBlack: true, showEnemy: false, coach: true, hints: 'always', sound: true };
 
 const state = {
   settings: { ...defaults },
@@ -46,11 +49,16 @@ const state = {
   openingsShown: 80,
   openingsQuery: '',
   activeOpening: null,
+  resigned: null, // colour that resigned, or null
+  resignArmed: false, // first tap on Resign asks for a second tap
+  hintShown: false,
+  coachRecords: [], // { ply, rank } for each of your moves, for the end-of-game summary
 };
 
 let board;
 let engine;
 let money;
+let sounds;
 
 // ---------- Persistence ----------
 
@@ -85,8 +93,11 @@ function gameFromHistory(sanList) {
 const humanColor = () => state.settings.humanColor;
 const isHumanTurn = () => state.settings.mode === '2p' || state.game.turn() === humanColor();
 
+/** Over by the rules, or because a player resigned. */
+const gameOver = () => state.game.isGameOver() || Boolean(state.resigned);
+
 function allowedToMove() {
-  return !state.thinking && !state.pendingPromotion && !state.game.isGameOver() && isHumanTurn();
+  return !state.thinking && !state.pendingPromotion && !gameOver() && isHumanTurn();
 }
 
 function clearSelection() {
@@ -98,13 +109,15 @@ function clearSelection() {
 /** New game from the buttons: counts the finished game and may show one ad first (iOS app only, if enabled). */
 async function startNewGame() {
   const plies = state.game.history().length;
-  if (money && (state.game.isGameOver() || plies >= 10)) money.noteGameFinished();
+  if (money && (gameOver() || plies >= 10)) money.noteGameFinished();
   if (money) await money.beforeNewGame();
   newGame();
 }
 
 function newGame() {
   state.game = new Chess();
+  state.resigned = null;
+  state.coachRecords = [];
   state.lastMove = null;
   state.lastInfo = null;
   state.previousInfo = null;
@@ -124,6 +137,8 @@ function refresh() {
   state.candidateIdx = null;
   state.analysis = null;
   state.thinking = false;
+  state.hintShown = false;
+  state.resignArmed = false;
 
   if (settings.mode === '2p') {
     if (settings.flipWhenBlack) state.flipped = game.turn() === 'b';
@@ -132,7 +147,7 @@ function refresh() {
   }
 
   render();
-  if (game.isGameOver()) return;
+  if (gameOver()) return;
 
   if (settings.mode === '1p' && game.turn() !== humanColor()) {
     playEngineMove(token);
@@ -175,7 +190,8 @@ async function playEngineMove(token) {
     state.previousInfo = state.lastInfo;
     state.lastInfo = { ...info, by: 'Computer' };
     save();
-    state.animate = { from: move.from, to: move.to, ms: 2000 };
+    playMoveSound(move);
+    state.animate = { from: move.from, to: move.to, ms: 2000, capture: Boolean(move.captured) };
   }
   refresh();
 }
@@ -251,12 +267,17 @@ function playMove(from, to, promotion) {
     return;
   }
   const info = describeMove(state.game.fen(), from + to + (promotion || ''));
+  const ply = state.game.history().length;
   const move = state.game.move({ from, to, promotion });
   if (!move) return;
+  if (state.settings.mode === '1p') {
+    state.coachRecords = recordCoachMove(state.coachRecords, ply, state.candidates, move.from + move.to + (move.promotion || ''));
+  }
+  playMoveSound(move);
   state.lastMove = { from: move.from, to: move.to };
   state.previousInfo = null;
   state.lastInfo = { ...info, by: 'You' };
-  state.animate = { from: move.from, to: move.to, ms: 2000 };
+  state.animate = { from: move.from, to: move.to, ms: 2000, capture: Boolean(move.captured) };
   clearSelection();
   state.candidateIdx = null;
   save();
@@ -314,6 +335,11 @@ function undo() {
     engine.cancelAll();
     state.thinking = false;
   }
+  if (state.resigned) {
+    state.resigned = null;
+    refresh();
+    return;
+  }
   if (state.game.history().length === 0) return;
   state.game.undo();
   if (state.settings.mode === '1p' && state.game.turn() !== humanColor()) state.game.undo();
@@ -344,7 +370,8 @@ function render() {
   const coachSide = settings.mode === '2p' ? turn : humanColor();
   const coach = analyseThreats(pieces, coachSide);
   const check = game.isCheck() ? findKing(pieces, turn) : null;
-  const arrowsVisible = settings.coach && state.candidates.length > 0 && isHumanTurn() && !state.thinking;
+  const hintsOpen = settings.hints !== 'tap' || state.hintShown;
+  const arrowsVisible = settings.coach && hintsOpen && state.candidates.length > 0 && isHumanTurn() && !state.thinking && !gameOver();
 
   const animate = state.animate;
   state.animate = null;
@@ -372,8 +399,10 @@ function render() {
   renderOpening();
   renderMotifs(pieces);
   renderPromotion();
-  $('undo-btn').disabled = game.history().length === 0 || state.thinking;
-  const over = game.isGameOver();
+  renderCaptured();
+  renderActions();
+  $('undo-btn').disabled = (game.history().length === 0 && !state.resigned) || state.thinking;
+  const over = gameOver();
   if (!over) state.resultDismissed = false;
   $('game-over').hidden = !over || state.resultDismissed;
   $('result-open').hidden = !over || !state.resultDismissed;
@@ -382,6 +411,9 @@ function render() {
     $('result-title').textContent = result.title;
     $('result-sub').textContent = result.sub;
     $('result-icon').textContent = resultSymbol(game);
+    const summary = coachSummary(state.coachRecords, game.history().length);
+    $('result-summary').textContent = summary;
+    $('result-summary').hidden = !summary;
   }
   renderLevelBar();
 }
@@ -413,6 +445,7 @@ function renderLastMove() {
 /** Win or draw text for a finished game. */
 // Game-app style result symbol: trophy for a win, flag for a loss, handshake for a draw.
 function resultSymbol(game) {
+  if (state.resigned) return state.settings.mode === '2p' ? '🏆' : '🏳️';
   if (!game.isCheckmate()) return '🤝';
   const winner = game.turn() === 'w' ? 'b' : 'w';
   if (state.settings.mode === '2p') return '🏆';
@@ -420,6 +453,10 @@ function resultSymbol(game) {
 }
 
 function resultText(game) {
+  if (state.resigned) {
+    const winner = state.resigned === 'w' ? 'Black' : 'White';
+    return { title: `${winner} wins`, sub: `${state.resigned === 'w' ? 'White' : 'Black'} resigned` };
+  }
   if (game.isCheckmate()) {
     const winner = game.turn() === 'w' ? 'Black' : 'White';
     return { title: `${winner} wins`, sub: 'Checkmate' };
@@ -465,7 +502,9 @@ function renderStatus(coach) {
   const { game, settings } = state;
   const side = game.turn() === 'w' ? 'White' : 'Black';
   let text;
-  if (game.isCheckmate()) {
+  if (state.resigned) {
+    text = `${resultText(game).sub}. ${resultText(game).title}.`;
+  } else if (game.isCheckmate()) {
     text = `Checkmate. ${game.turn() === 'w' ? 'Black' : 'White'} wins.`;
   } else if (game.isStalemate()) {
     text = 'Stalemate. Draw.';
@@ -511,7 +550,11 @@ function renderCandidates(visible) {
   if (!visible || state.candidates.length === 0) {
     const p = document.createElement('p');
     p.className = 'muted';
-    p.textContent = state.thinking ? 'The computer is choosing its move…' : (state.game.isGameOver() ? '' : 'Thinking about the best moves…');
+    const waitingForHint = state.settings.hints === 'tap' && !state.hintShown && isHumanTurn();
+    if (state.thinking) p.textContent = 'The computer is choosing its move…';
+    else if (gameOver()) p.textContent = '';
+    else if (waitingForHint) p.textContent = 'Tap Hint to see the top 3 moves.';
+    else p.textContent = 'Thinking about the best moves…';
     container.appendChild(p);
     return;
   }
@@ -589,6 +632,97 @@ function renderPromotion() {
   }
 }
 
+/** Captured pieces and the material lead, in the strips above and below the board. */
+function renderCaptured() {
+  const cap = capturedPieces(state.game.history({ verbose: true }));
+  // The strip below the board belongs to the side at the bottom.
+  const bottom = state.flipped ? 'b' : 'w';
+  const top = bottom === 'w' ? 'b' : 'w';
+  fillStrip($('captured-top'), cap[top], top === 'w' ? 'b' : 'w', cap.lead.color === top ? cap.lead.points : 0);
+  fillStrip($('captured-bottom'), cap[bottom], bottom === 'w' ? 'b' : 'w', cap.lead.color === bottom ? cap.lead.points : 0);
+  const names = playerNames();
+  $('player-top').textContent = names[top];
+  $('player-bottom').textContent = names[bottom];
+  $('strip-top').classList.toggle('to-move', state.game.turn() === top && !gameOver());
+  $('strip-bottom').classList.toggle('to-move', state.game.turn() === bottom && !gameOver());
+  $('strip-top').classList.toggle('thinking', state.thinking && state.game.turn() === top);
+  $('strip-bottom').classList.toggle('thinking', state.thinking && state.game.turn() === bottom);
+}
+
+function playerNames() {
+  if (state.settings.mode === '2p') return { w: 'White', b: 'Black' };
+  const cpu = `Computer · ${LEVELS[state.settings.level].label}`;
+  return humanColor() === 'w' ? { w: 'You', b: cpu } : { w: cpu, b: 'You' };
+}
+
+function fillStrip(el, types, color, lead) {
+  el.replaceChildren();
+  for (const type of types) {
+    const img = document.createElement('img');
+    img.className = 'cap';
+    img.alt = '';
+    img.draggable = false;
+    img.src = `./pieces/${color}${type.toUpperCase()}.png`;
+    el.appendChild(img);
+  }
+  if (lead > 0) {
+    const span = document.createElement('span');
+    span.className = 'lead';
+    span.textContent = `+${lead}`;
+    el.appendChild(span);
+  }
+}
+
+/** Hint and Resign follow the game: Hint only when hints wait for a tap, Resign only in a live game. */
+function renderActions() {
+  const { settings } = state;
+  const hint = $('hint-btn');
+  hint.hidden = !(settings.coach && settings.hints === 'tap');
+  hint.disabled = !allowedToMove() || state.hintShown;
+  const resign = $('resign-btn');
+  resign.disabled = gameOver() || state.game.history().length === 0;
+  resign.textContent = state.resignArmed ? 'Tap to confirm' : 'Resign';
+  resign.classList.toggle('armed', state.resignArmed);
+}
+
+function showHint() {
+  if (!allowedToMove()) return;
+  state.hintShown = true;
+  render();
+}
+
+/** First tap arms the button; a second tap within a few seconds resigns. */
+let resignTimer = null;
+function resign() {
+  if (gameOver() || state.game.history().length === 0) return;
+  if (!state.resignArmed) {
+    state.resignArmed = true;
+    renderActions();
+    clearTimeout(resignTimer);
+    resignTimer = setTimeout(() => { state.resignArmed = false; renderActions(); }, 3000);
+    return;
+  }
+  clearTimeout(resignTimer);
+  state.resignArmed = false;
+  // In a game against the computer you resign; with a friend, the side to move resigns.
+  state.resigned = state.settings.mode === '1p' ? humanColor() : state.game.turn();
+  if (engine) engine.cancelAll();
+  state.token++;
+  state.thinking = false;
+  state.resultDismissed = false;
+  clearSelection();
+  sounds.play('end');
+  render();
+}
+
+function playMoveSound(move) {
+  if (!sounds) return;
+  if (state.game.isCheckmate() || state.game.isDraw()) sounds.play('end');
+  else if (state.game.isCheck()) sounds.play('check');
+  else if (move.captured) sounds.play('capture');
+  else sounds.play('move');
+}
+
 // ---------- Settings / menu ----------
 
 function syncSetupControls() {
@@ -599,6 +733,9 @@ function syncSetupControls() {
   $('flip-when-black').checked = s.flipWhenBlack;
   $('show-enemy').checked = s.showEnemy;
   $('coach-on').checked = s.coach;
+  $('hints-select').value = s.hints;
+  $('sound-on').checked = s.sound;
+  $('hints-row').hidden = !s.coach;
   $('side-row').hidden = s.mode !== '1p';
   $('flip-row').hidden = s.mode !== '2p';
 }
@@ -612,7 +749,13 @@ function bindSetup() {
   $('level-select').addEventListener('change', (e) => { state.settings.level = e.target.value; });
   $('flip-when-black').addEventListener('change', (e) => { state.settings.flipWhenBlack = e.target.checked; });
   $('show-enemy').addEventListener('change', (e) => { state.settings.showEnemy = e.target.checked; });
-  $('coach-on').addEventListener('change', (e) => { state.settings.coach = e.target.checked; });
+  $('coach-on').addEventListener('change', (e) => { state.settings.coach = e.target.checked; syncSetupControls(); });
+  $('hints-select').addEventListener('change', (e) => { state.settings.hints = e.target.value; });
+  $('sound-on').addEventListener('change', (e) => {
+    state.settings.sound = e.target.checked;
+    sounds.setEnabled(e.target.checked);
+    save();
+  });
   $('start-btn').addEventListener('click', () => {
     closeModal('setup');
     startNewGame();
@@ -787,6 +930,8 @@ function bindPlay() {
   $('result-open').addEventListener('click', () => { state.resultDismissed = false; render(); });
   $('menu-btn').addEventListener('click', () => { syncSetupControls(); openModal('setup'); });
   $('undo-btn').addEventListener('click', undo);
+  $('hint-btn').addEventListener('click', showHint);
+  $('resign-btn').addEventListener('click', resign);
   $('flip-now').addEventListener('click', () => {
     state.flipped = !state.flipped;
     closeModal('setup');
@@ -858,6 +1003,8 @@ async function init() {
     console.error('[Openings] could not load data', err);
   }
 
+  sounds = createSounds();
+  sounds.setEnabled(state.settings.sound);
   startEngine();
   whenDeviceReady().then(() => money.start()).catch((err) => console.warn('[Money]', err));
   refresh();
