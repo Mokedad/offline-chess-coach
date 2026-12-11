@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#7a4a24">
-  <meta name="description" content="Offline chess coach: play Stockfish and get the top 3 moves, threats and opening names after every move.">
+  <meta name="description" content="Offline chess coach: play the computer and get the top 3 moves, threats and opening names after every move.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Chess Coach">
   <title>Offline Chess Coach</title>
@@ -38,7 +38,7 @@
         <button id="undo-btn" class="btn">Undo</button>
       </nav>
 
-      <div id="engine-error" class="error" hidden>Stockfish failed to load. Check the lib/ folder, then reload.</div>
+      <div id="engine-error" class="error" hidden>The computer opponent failed to load. Please close and reopen the app.</div>
 
       <div class="board-wrap">
         <div id="board" class="board"></div>
@@ -125,6 +125,7 @@
     </section>
   </main>
 
+  <div id="ad-slot" aria-hidden="true"></div>
   <nav class="tabbar" aria-label="Sections">
     <button class="tab on" data-view="play">Play</button>
     <button class="tab" data-view="openings">Openings</button>
@@ -138,8 +139,8 @@
       <p class="field-label">Who are you playing?</p>
       <div class="big-choice">
         <button class="choice-btn" data-mode="1p">
-          <span class="choice-title">Stockfish</span>
-          <span class="choice-sub">The computer</span>
+          <span class="choice-title">The computer</span>
+          <span class="choice-sub">Six levels</span>
         </button>
         <button class="choice-btn" data-mode="2p">
           <span class="choice-title">A friend</span>
@@ -176,6 +177,15 @@
         </div>
         <button id="flip-now" class="btn wide">Flip board now</button>
       </details>
+
+      <div id="money-section" class="money" hidden>
+        <p class="field-label">Ads</p>
+        <p id="ads-removed" class="muted" hidden>Ads are removed. Thank you for supporting Chess Coach.</p>
+        <button id="remove-ads-btn" class="btn wide" hidden>Remove ads</button>
+        <button id="restore-btn" class="btn ghost wide" hidden>Restore purchases</button>
+        <button id="ad-privacy-btn" class="btn ghost wide" hidden>Ad privacy choices</button>
+        <p id="money-note" class="muted" aria-live="polite"></p>
+      </div>
 
       <button id="start-btn" class="btn primary wide">Start game</button>
       <button class="link-back centre" data-close="setup">Cancel</button>

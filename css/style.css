@@ -362,6 +362,12 @@ main { flex: 1 1 auto; min-height: 0; width: 100%; max-width: 640px; margin: 0 a
 }
 .moves { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85rem; line-height: 1.6; user-select: text; -webkit-user-select: text; }
 
+/* ---------- Ads (iOS app only) ---------- */
+/* The native banner sits just above the tab bar; this keeps the same space free in the page. */
+#ad-slot { flex: 0 0 auto; height: var(--ad-height, 0px); }
+.money { margin: 12px 0; display: grid; gap: 8px; }
+.money .field-label, .money p { margin: 0; }
+
 /* ---------- Bottom tab bar ---------- */
 .tabbar {
   flex: 0 0 auto;

@@ -1,21 +1,24 @@
 import { Chess } from '../lib/chess.js';
-import { StockfishEngine, formatScore } from './engine.js';
+import { CoachEngine, formatScore } from './engine.js';
 import { BoardView } from './board.js';
 import { analyseThreats, positionMotifs, pieceMap, squareRisk } from './analysis.js';
 import { openingContext, searchOpenings, numberedMoves, normaliseHistory } from './openings.js';
 import { notesFor } from './opening-notes.js';
 import { describeMove } from './move-notes.js';
+import { MONETIZATION } from './monetization-config.js';
+import { createMonetization, whenDeviceReady } from './monetization.js';
 
-// Six difficulty tiers requested in the spec. Novice and Easy add deliberate randomness.
+// Six difficulty tiers. Depth is in plies for the coach engine; skill (0-20) makes the
+// lower levels choose plausible second-best moves; Novice also plays some random moves.
 const LEVELS = {
-  novice: { label: 'Novice', skill: 0, depth: 1, blunder: 0.35 },
-  easy: { label: 'Easy', skill: 3, depth: 2, blunder: 0.1 },
-  normal: { label: 'Normal', skill: 7, depth: 4, blunder: 0 },
-  intermediate: { label: 'Intermediate', skill: 12, depth: 7, blunder: 0 },
-  advanced: { label: 'Advanced', skill: 16, depth: 11, blunder: 0 },
-  master: { label: 'Chess Master', skill: 20, depth: 15, movetime: 4000, blunder: 0 },
+  novice: { label: 'Novice', skill: 0, depth: 1, blunder: 0.2 },
+  easy: { label: 'Easy', skill: 4, depth: 2, blunder: 0.05 },
+  normal: { label: 'Normal', skill: 9, depth: 3, blunder: 0 },
+  intermediate: { label: 'Intermediate', skill: 14, depth: 5, movetime: 1500, blunder: 0 },
+  advanced: { label: 'Advanced', skill: 18, depth: 8, movetime: 2000, blunder: 0 },
+  master: { label: 'Chess Master', skill: 20, depth: 64, movetime: 3000, blunder: 0 },
 };
-const ANALYSIS = { lines: 3, depth: 14, movetime: 4000 };
+const ANALYSIS = { lines: 3, depth: 64, movetime: 2000 };
 const LINE_PLIES = 6;
 const STORE_KEY = 'offline-chess-coach:v1';
 const FILES = 'abcdefgh';
@@ -47,6 +50,7 @@ const state = {
 
 let board;
 let engine;
+let money;
 
 // ---------- Persistence ----------
 
@@ -89,6 +93,14 @@ function clearSelection() {
   state.selected = null;
   state.targets = new Set();
   state.riskyTargets = new Set();
+}
+
+/** New game from the buttons: counts the finished game and may show one ad first (iOS app only, if enabled). */
+async function startNewGame() {
+  const plies = state.game.history().length;
+  if (money && (state.game.isGameOver() || plies >= 10)) money.noteGameFinished();
+  if (money) await money.beforeNewGame();
+  newGame();
 }
 
 function newGame() {
@@ -145,8 +157,7 @@ async function playEngineMove(token) {
     const pick = legal[Math.floor(Math.random() * legal.length)];
     uci = pick.from + pick.to + (pick.promotion || '');
   } else {
-    engine.setSkill(level.skill);
-    const result = await engine.run({ fen, depth: level.depth, movetime: level.movetime || 0, multipv: 1 });
+    const result = await engine.run({ fen, depth: level.depth, movetime: level.movetime || 0, multipv: 1, skill: level.skill });
     if (token !== state.token) return;
     uci = result && result.bestmove;
   }
@@ -162,7 +173,7 @@ async function playEngineMove(token) {
   if (move) {
     state.lastMove = { from: move.from, to: move.to };
     state.previousInfo = state.lastInfo;
-    state.lastInfo = { ...info, by: 'Stockfish' };
+    state.lastInfo = { ...info, by: 'Computer' };
     save();
     state.animate = { from: move.from, to: move.to, ms: 2000 };
   }
@@ -176,6 +187,7 @@ async function analyseForSideToMove(token) {
     depth: ANALYSIS.depth,
     movetime: ANALYSIS.movetime,
     multipv: ANALYSIS.lines,
+    skill: 20,
   });
   if (token !== state.token || !result) return;
   state.analysis = result.lines;
@@ -192,7 +204,7 @@ function moveIsRisky(fen, from, to, promotion) {
   return squareRisk(pieceMap(probe), to, promotion ? 'p' : moved.type, moved.color) === 'risky';
 }
 
-/** First few plies of Stockfish's best line, as SAN, e.g. ["e4","e5","Nf3"]. */
+/** First few plies of the engine's best line, as SAN, e.g. ["e4","e5","Nf3"]. */
 function lineToSan(fen, pv) {
   const probe = new Chess(fen);
   const out = [];
@@ -463,12 +475,12 @@ function renderStatus(coach) {
     text = `${side} to move`;
     if (game.isCheck()) text += ' · Check!';
     if (settings.mode === '1p') {
-      text += state.thinking ? ' · Stockfish is thinking…' : (isHumanTurn() ? ' · Your move' : '');
+      text += state.thinking ? ' · Computer is thinking…' : (isHumanTurn() ? ' · Your move' : '');
     }
   }
   $('status').textContent = text;
   $('status-sub').textContent = settings.mode === '1p'
-    ? `You play ${humanColor() === 'w' ? 'White' : 'Black'} vs Stockfish (${LEVELS[settings.level].label})`
+    ? `You play ${humanColor() === 'w' ? 'White' : 'Black'} vs the computer (${LEVELS[settings.level].label})`
     : 'Two players on one device';
 
   const threats = coach.threatened.length;
@@ -499,7 +511,7 @@ function renderCandidates(visible) {
   if (!visible || state.candidates.length === 0) {
     const p = document.createElement('p');
     p.className = 'muted';
-    p.textContent = state.thinking ? 'Stockfish is choosing its move…' : (state.game.isGameOver() ? '' : 'Thinking about the best moves…');
+    p.textContent = state.thinking ? 'The computer is choosing its move…' : (state.game.isGameOver() ? '' : 'Thinking about the best moves…');
     container.appendChild(p);
     return;
   }
@@ -603,7 +615,7 @@ function bindSetup() {
   $('coach-on').addEventListener('change', (e) => { state.settings.coach = e.target.checked; });
   $('start-btn').addEventListener('click', () => {
     closeModal('setup');
-    newGame();
+    startNewGame();
   });
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeModal(b.dataset.close)));
 }
@@ -701,6 +713,40 @@ function showView(name) {
     $('opening-list-wrap').hidden = false;
     renderOpeningList();
   }
+  if (money) {
+    if (name === 'openings') money.showBanner(document.querySelector('.tabbar').offsetHeight);
+    else money.hideBanner();
+  }
+}
+
+// ---------- Ads and Remove ads (iOS app only; off unless enabled in monetization-config.js) ----------
+
+function renderMoney() {
+  if (!money) return;
+  const v = money.view();
+  $('money-section').hidden = !(v.showRemoveAds || v.showRestore || v.showPrivacy || v.owned);
+  $('remove-ads-btn').hidden = !v.showRemoveAds;
+  $('remove-ads-btn').textContent = v.price ? `Remove ads (${v.price})` : 'Remove ads';
+  $('restore-btn').hidden = !v.showRestore;
+  $('ad-privacy-btn').hidden = !v.showPrivacy;
+  $('ads-removed').hidden = !v.owned;
+}
+
+function bindMoney() {
+  const note = (text) => { $('money-note').textContent = text; };
+  $('remove-ads-btn').addEventListener('click', async () => {
+    note('Opening the App Store…');
+    const r = await money.buyRemoveAds();
+    note(r.ok ? '' : 'The purchase did not go through. You have not been charged.');
+    renderMoney();
+  });
+  $('restore-btn').addEventListener('click', async () => {
+    note('Checking your purchases…');
+    const r = await money.restore();
+    note(!r.ok ? 'Could not reach the App Store. Try again later.' : (r.owned ? 'Ads removed. Thank you!' : 'No earlier purchase found on this Apple ID.'));
+    renderMoney();
+  });
+  $('ad-privacy-btn').addEventListener('click', () => money.showPrivacyOptions());
 }
 
 function bindOpenings() {
@@ -736,7 +782,7 @@ function bindOpenings() {
 
 function bindPlay() {
   $('new-btn').addEventListener('click', () => { syncSetupControls(); openModal('setup'); });
-  $('again-btn').addEventListener('click', () => newGame());
+  $('again-btn').addEventListener('click', () => startNewGame());
   $('result-close').addEventListener('click', () => { state.resultDismissed = true; render(); });
   $('result-open').addEventListener('click', () => { state.resultDismissed = false; render(); });
   $('menu-btn').addEventListener('click', () => { syncSetupControls(); openModal('setup'); });
@@ -781,7 +827,7 @@ function bindPlay() {
 
 function startEngine() {
   try {
-    engine = new StockfishEngine('lib/stockfish.js');
+    engine = new CoachEngine('js/engine-worker.js');
     engine.ready().then(() => render()).catch(() => render());
   } catch (err) {
     console.error('[Engine] could not start', err);
@@ -794,6 +840,9 @@ async function init() {
   bindSetup();
   bindLevelBar();
   bindOpenings();
+  money = createMonetization(MONETIZATION, renderMoney);
+  bindMoney();
+  renderMoney();
 
   const saved = loadSaved();
   if (saved && saved.settings) {
@@ -810,6 +859,7 @@ async function init() {
   }
 
   startEngine();
+  whenDeviceReady().then(() => money.start()).catch((err) => console.warn('[Money]', err));
   refresh();
   showView('play');
   syncSetupControls();

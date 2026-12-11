@@ -1,0 +1,28 @@
+<!--
+  Keys that tools/patch-ios-plist.mjs adds to ios/App/App/Info.plist (only keys that are missing).
+  ADMOB_APP_ID is replaced from the environment variable of the same name when you run the script,
+  e.g.  ADMOB_APP_ID=ca-app-pub-0000000000000000~0000000000 npm run ios:plist
+  Without it, Google's public sample ID (test ads only) is used, so development builds don't crash.
+  Replace it with your own AdMob app ID before any App Store build.
+-->
+<key>GADApplicationIdentifier</key>
+<string>ADMOB_APP_ID</string>
+<key>GADIsAdManagerApp</key>
+<true/>
+<key>NSUserTrackingUsageDescription</key>
+<string>Chess Coach is free because of ads. Allowing tracking lets the ads be more relevant to you; saying no still keeps the app free.</string>
+<key>SKAdNetworkItems</key>
+<array>
+  <dict>
+    <key>SKAdNetworkIdentifier</key>
+    <string>cstr6suwn9.skadnetwork</string>
+  </dict>
+</array>
+<key>ITSAppUsesNonExemptEncryption</key>
+<false/>
+<key>UIRequiresFullScreen</key>
+<true/>
+<key>UISupportedInterfaceOrientations</key>
+<array>
+  <string>UIInterfaceOrientationPortrait</string>
+</array>

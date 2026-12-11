@@ -1,80 +1,62 @@
-// Stockfish (UCI) running in a Web Worker. Jobs run one at a time; a newer
-// request can cancel analysis that is no longer relevant.
+// The coach engine (js/engine-core.js) running in a Web Worker. Jobs run one at a time.
+// A search inside the worker cannot be interrupted by a message, so cancelling a running
+// search replaces the worker with a fresh one (cheap: no WebAssembly to load).
+import { pickWithSkill } from './engine-core.js';
 
-export class StockfishEngine {
-  constructor(url = 'lib/stockfish.js') {
-    this.worker = new Worker(url);
+export class CoachEngine {
+  constructor(url = 'js/engine-worker.js') {
+    this.url = url;
     this.queue = [];
     this.current = null;
     this.failed = false;
+    this.skill = 20;
+    this.nextId = 1;
     this.readyPromise = new Promise((resolve, reject) => {
       this.resolveReady = resolve;
       this.rejectReady = reject;
     });
-    this.worker.onmessage = (event) => this.handleLine(String(event.data));
+    this.spawn();
+  }
+
+  spawn() {
+    this.worker = new Worker(this.url, { type: 'module' });
+    this.worker.onmessage = (event) => this.handleMessage(event.data || {});
     this.worker.onerror = (err) => {
       this.failed = true;
       this.rejectReady(err);
       console.error('[Engine] worker error', err);
+      if (this.current) this.finishCurrent(null);
     };
-    this.send('uci');
-    this.send('setoption name Threads value 1');
-    this.send('setoption name Hash value 32');
-  }
-
-  send(cmd) {
-    this.worker.postMessage(cmd);
   }
 
   ready() {
     return this.readyPromise;
   }
 
+  /** Skill 0-20, as the old Stockfish option: below 20 the engine picks among its top lines with noise. */
   setSkill(level) {
-    this.send(`setoption name Skill Level value ${level}`);
+    this.skill = Math.max(0, Math.min(20, Number(level) || 0));
   }
 
-  handleLine(line) {
-    if (line === 'uciok') {
-      this.send('isready');
-    } else if (line === 'readyok') {
+  handleMessage(data) {
+    if (data.ready) {
       this.resolveReady(true);
-    } else if (line.startsWith('info ') && this.current) {
-      this.parseInfo(line);
-    } else if (line.startsWith('bestmove')) {
-      this.finishCurrent(line.split(/\s+/)[1]);
+      return;
     }
+    if (!this.current || data.id !== this.current.id) return;
+    if (data.error) console.error('[Engine] search error', data.error);
+    this.finishCurrent(data.result || null);
   }
 
-  parseInfo(line) {
-    if (!line.includes(' pv ')) return;
-    const tokens = line.split(/\s+/);
-    const get = (key) => {
-      const i = tokens.indexOf(key);
-      return i >= 0 ? tokens[i + 1] : undefined;
-    };
-    const depth = Number(get('depth'));
-    const multipv = Number(get('multipv') || 1);
-    const pvIndex = tokens.indexOf('pv');
-    const pv = tokens.slice(pvIndex + 1);
-    const scoreIdx = tokens.indexOf('score');
-    if (scoreIdx < 0 || !pv.length) return;
-    const kind = tokens[scoreIdx + 1];
-    const value = Number(tokens[scoreIdx + 2]);
-    const score = kind === 'mate' ? { mate: value } : { cp: value };
-    const lines = this.current.lines;
-    if (!lines[multipv] || depth >= lines[multipv].depth) {
-      lines[multipv] = { multipv, depth, ...score, uci: pv[0], pv };
-    }
-  }
-
-  finishCurrent(bestmove) {
+  finishCurrent(result) {
     const job = this.current;
     if (!job) return;
-    clearTimeout(job.watchdog);
     this.current = null;
-    const lines = Object.values(job.lines).sort((a, b) => a.multipv - b.multipv);
-    job.resolve(job.cancelled ? null : { bestmove, lines });
+    if (result && job.skill < 20 && result.lines.length > 1) {
+      result = { ...result, bestmove: pickWithSkill(result.lines, job.skill) || result.bestmove };
+      result.lines = result.lines.slice(0, job.multipv);
+    }
+    job.resolve(job.cancelled || !result ? null : result);
     this.pump();
   }
 
@@ -82,23 +64,18 @@ export class StockfishEngine {
     if (this.current || this.queue.length === 0) return;
     const job = this.queue.shift();
     this.current = job;
-    this.send(`setoption name MultiPV value ${job.multipv}`);
-    this.send(`position fen ${job.fen}`);
-    let go = 'go';
-    if (job.depth) go += ` depth ${job.depth}`;
-    if (job.movetime) go += ` movetime ${job.movetime}`;
-    this.send(go);
-    // Watchdog: make sure a long search always ends.
-    job.watchdog = setTimeout(() => this.send('stop'), (job.movetime || 8000) + 1500);
+    // Weaker skills need a few candidate lines to choose from.
+    const multipv = job.skill < 20 ? Math.max(job.multipv, 4) : job.multipv;
+    this.worker.postMessage({ id: job.id, fen: job.fen, depth: job.depth, movetime: job.movetime, multipv });
   }
 
   /**
-   * Run a search. Resolves to { bestmove, lines } or null if cancelled.
+   * Run a search (skill defaults to the last setSkill value). Resolves to { bestmove, lines } or null if cancelled.
    * lines: [{ multipv, depth, cp|mate, uci, pv }]
    */
-  run({ fen, depth = 12, movetime = 0, multipv = 1 }) {
+  run({ fen, depth = 12, movetime = 0, multipv = 1, skill = this.skill }) {
     return new Promise((resolve) => {
-      this.queue.push({ fen, depth, movetime, multipv, lines: {}, resolve, cancelled: false });
+      this.queue.push({ id: this.nextId++, fen, depth, movetime, multipv, skill, resolve, cancelled: false });
       this.pump();
     });
   }
@@ -108,8 +85,11 @@ export class StockfishEngine {
     for (const job of this.queue) job.resolve(null);
     this.queue = [];
     if (this.current) {
-      this.current.cancelled = true;
-      this.send('stop');
+      const job = this.current;
+      this.current = null;
+      job.resolve(null);
+      this.worker.terminate();
+      this.spawn();
     }
   }
 }
