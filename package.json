@@ -20,9 +20,10 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@capacitor/core": "^9.1.1",
-    "@capacitor/ios": "^9.1.1",
     "@capacitor-community/admob": "^9.0.0",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.1.1",
     "cordova-plugin-purchase": "^13.20.0"
   },
   "devDependencies": {

@@ -1,10 +1,19 @@
-# Offline Chess Coach
+# Chess Coach (MOKE Apps)
 
-A static, offline-first chess app. Play the computer (or a friend on the same screen) and get a
+A static, offline-first chess app by MOKE Apps. Play the computer (or a friend on the same screen) and get a
 live coach after every move: the top 3 moves as arrows and cards, red threat markers, and the
 name of the opening and pawn structure from the chess books. Installable on a phone as a PWA.
 
 ## Features
+- **App layout**: a short MOKE Apps intro on launch (off-white, black wordmark, a small shooting star; it
+  doubles as the loading screen and a tap skips it), then four tabs: **Home**, **Play**, **Learn** and **Settings**.
+- **Home**: the current game on a small board with Continue, quick starts (computer or friend), and your
+  wins, draws and losses against the computer (kept on the phone only).
+- **Play**: a full-width board sized to fit the phone with no page scrolling, player strips, three compact
+  coach cards, and icon buttons for New, Undo, Hint, Flip and Resign. The ⓘ button opens Coach notes
+  (threats, both last moves with notes, the best line, the opening and its book moves, pawn structures).
+- **Settings**: Auto, Light or Dark theme, sounds, vibration on moves, coach and hint options; each saves at once.
+- Safe-area padding for the iPhone notch and home bar; large touch targets.
 - **1 Player** vs the built-in coach engine (`js/engine-core.js`, runs in a Web Worker) or **2 Players** pass-and-play.
 - Side selection; the board flips so your side is at the bottom.
 - Six levels: Novice, Easy, Normal, Intermediate, Advanced, Chess Master.
@@ -19,7 +28,7 @@ name of the opening and pawn structure from the chess books. Installable on a ph
 - **Openings tab** (replaces puzzles): opening techniques, a searchable list of 3,865 named
   lines, plans and watch-outs for the main opening families, and "Load on board and play".
 - New, Undo, Flip, and Coach on/off. Games resume after reloading (saved in the browser).
-- **Hints on request**: show the top 3 moves every turn, or only when you tap **Hint** (setup sheet → More options).
+- **Hints on request**: show the top 3 moves every turn, or only when you tap **Hint** (Settings tab).
 - **Resign** (tap twice), and an end-of-game line on how often you played one of the coach's top 3 moves.
 - Player strips above and below the board with the pieces each side has taken and the material lead.
 - Small touches: eased piece slides (same length as before), a lifted picked-up piece, a ring on captures,
@@ -61,7 +70,7 @@ npm test     # threats, motifs, opening lookup, engine (perft, legality vs chess
 
 ## Project layout
 ```
-index.html          UI shell, piece sprite, setup sheet
+index.html          App shell: intro, tabs, views, sheets, piece and icon sprites
 css/style.css       Mobile-first styling
 js/app.js           Game flow, coach, settings, openings view
 js/engine.js        Engine wrapper (queue, MultiPV, skill, cancel)
@@ -71,6 +80,8 @@ js/monetization*.js Ads and Remove ads (iOS app only, off by default)
 js/board.js         Board, arrows, red markers
 js/game-extras.js   Captured pieces and the end-of-game coach summary
 js/sound.js         Move sounds made with Web Audio
+js/haptics.js       A light tap on moves (Capacitor Haptics in the app, navigator.vibrate in a browser)
+js/stats.js         Win, draw and loss counts for the Home screen (pure, tested)
 js/analysis.js      Attacks, threats, captures, pawn-structure names (pure, tested)
 js/openings.js      Opening lookup and book continuations (pure, tested)
 js/opening-notes.js Plans and watch-outs for main opening families
