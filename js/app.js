@@ -738,7 +738,7 @@ function renderActions() {
   hint.disabled = !allowedToMove() || state.hintShown;
   const resign = $('resign-btn');
   resign.disabled = gameOver() || state.game.history().length === 0;
-  $('resign-label').textContent = state.resignArmed ? 'Confirm' : 'Resign';
+  $('resign-label').textContent = state.resignArmed ? 'Tap again to resign' : 'Resign game';
   resign.classList.toggle('armed', state.resignArmed);
 }
 
@@ -761,6 +761,7 @@ function resign() {
   }
   clearTimeout(resignTimer);
   state.resignArmed = false;
+  closeModal('more');
   // In a game against the computer you resign; with a friend, the side to move resigns.
   state.resigned = state.settings.mode === '1p' ? humanColor() : state.game.turn();
   if (engine) engine.cancelAll();
@@ -837,7 +838,7 @@ function bindSetup() {
   });
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeModal(b.dataset.close)));
   // Tapping the dimmed area outside a sheet closes it (not the promotion choice, which needs an answer).
-  for (const id of ['setup', 'notes']) {
+  for (const id of ['setup', 'notes', 'more']) {
     $(id).addEventListener('click', (e) => { if (e.target === $(id)) closeModal(id); });
   }
 }
@@ -1020,7 +1021,6 @@ function showView(name) {
   });
   $('view-title').textContent = VIEW_TITLES[name];
   $('opening-name').hidden = name !== 'play';
-  $('info-btn').hidden = name !== 'play';
   // The game screen is sized to fit the phone and never scrolls; the others scroll inside <main>.
   $('main').classList.toggle('fit', name === 'play');
   if (previous !== name) $('main').scrollTop = 0;
@@ -1100,7 +1100,8 @@ function bindOpenings() {
 
 function bindPlay() {
   $('new-btn').addEventListener('click', () => openSetup());
-  $('info-btn').addEventListener('click', () => openModal('notes'));
+  $('more-btn').addEventListener('click', () => { renderActions(); openModal('more'); });
+  $('notes-item').addEventListener('click', () => { closeModal('more'); openModal('notes'); });
   $('again-btn').addEventListener('click', () => startNewGame());
   $('result-close').addEventListener('click', () => { state.resultDismissed = true; render(); });
   $('result-open').addEventListener('click', () => { state.resultDismissed = false; render(); });
@@ -1110,6 +1111,7 @@ function bindPlay() {
   $('resign-btn').addEventListener('click', resign);
   $('flip-btn').addEventListener('click', () => {
     state.flipped = !state.flipped;
+    closeModal('more');
     render();
   });
   $('candidates').addEventListener('click', (e) => {
@@ -1171,6 +1173,8 @@ function runIntro(loaded) {
 }
 
 async function init() {
+  // iPhone Safari only shows :active press states once the page listens for touches.
+  document.addEventListener('touchstart', () => {}, { passive: true });
   let markLoaded;
   runIntro(new Promise((resolve) => { markLoaded = resolve; }));
   bindPlay();

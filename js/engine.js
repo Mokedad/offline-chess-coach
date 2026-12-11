@@ -1,7 +1,41 @@
 // The coach engine (js/engine-core.js) running in a Web Worker. Jobs run one at a time.
 // A search inside the worker cannot be interrupted by a message, so cancelling a running
 // search replaces the worker with a fresh one (cheap: no WebAssembly to load).
-import { pickWithSkill } from './engine-core.js';
+import { pickWithSkill, Searcher } from './engine-core.js';
+
+/**
+ * Same messages as engine-worker.js, but run on the page itself. Used only when the browser
+ * cannot start the module worker (some embedded or older iPhone browsers), so the game still plays.
+ * Each search is capped at about a second so the screen never freezes for long.
+ */
+export class InlineWorker {
+  constructor(onmessage) {
+    this.onmessage = onmessage;
+    this.searcher = new Searcher();
+    this.dead = false;
+    setTimeout(() => { if (!this.dead) this.onmessage({ data: { ready: true } }); }, 0);
+  }
+
+  postMessage(msg) {
+    // Wait a moment so the board can show the last move before the search blocks the page.
+    setTimeout(() => {
+      if (this.dead) return;
+      let out;
+      try {
+        const movetime = msg.movetime ? Math.min(msg.movetime, 1000) : 1000;
+        const result = this.searcher.search(msg.fen, { depth: msg.depth, movetime, multipv: msg.multipv });
+        out = { id: msg.id, result: { bestmove: result.bestmove, lines: result.lines } };
+      } catch (err) {
+        out = { id: msg.id, error: String((err && err.message) || err) };
+      }
+      if (!this.dead) this.onmessage({ data: out });
+    }, 60);
+  }
+
+  terminate() {
+    this.dead = true;
+  }
+}
 
 export class CoachEngine {
   constructor(url = 'js/engine-worker.js') {
@@ -19,14 +53,47 @@ export class CoachEngine {
   }
 
   spawn() {
-    this.worker = new Worker(this.url, { type: 'module' });
-    this.worker.onmessage = (event) => this.handleMessage(event.data || {});
-    this.worker.onerror = (err) => {
-      this.failed = true;
-      this.rejectReady(err);
-      console.error('[Engine] worker error', err);
-      if (this.current) this.finishCurrent(null);
+    if (this.inline || typeof Worker === 'undefined') {
+      this.useInline();
+      return;
+    }
+    let worker;
+    try {
+      worker = new Worker(this.url, { type: 'module' });
+    } catch (err) {
+      console.warn('[Engine] worker unavailable, searching on the page', err);
+      this.useInline();
+      return;
+    }
+    this.worker = worker;
+    let started = false;
+    // If the worker never reports in, fall back rather than leave the computer silent.
+    const timer = setTimeout(() => { if (!started && this.worker === worker) this.fallBack(worker); }, 5000);
+    worker.onmessage = (event) => {
+      const data = event.data || {};
+      if (data.ready) { started = true; clearTimeout(timer); }
+      this.handleMessage(data);
     };
+    worker.onerror = (err) => {
+      clearTimeout(timer);
+      console.warn('[Engine] worker error, searching on the page', err);
+      if (this.worker === worker) this.fallBack(worker);
+    };
+  }
+
+  /** Swap a broken worker for the on-page search and rerun the search that was in progress. */
+  fallBack(worker) {
+    try { worker.terminate(); } catch { /* already gone */ }
+    const job = this.current;
+    this.current = null;
+    this.useInline();
+    if (job) this.queue.unshift(job);
+    this.pump();
+  }
+
+  useInline() {
+    this.inline = true;
+    this.worker = new InlineWorker((event) => this.handleMessage(event.data || {}));
   }
 
   ready() {

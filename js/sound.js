@@ -31,7 +31,10 @@ export function createSounds(win = globalThis.window) {
     if (ctx.state === 'suspended') ctx.resume();
   };
   if (win && win.addEventListener) {
-    win.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+    // iPhone Safari only counts the end of a tap (touchend, pointerup, click) as permission to play.
+    for (const type of ['pointerdown', 'pointerup', 'touchend', 'click']) {
+      win.addEventListener(type, unlock, { capture: true, passive: true });
+    }
   }
 
   function knock(note, t0) {

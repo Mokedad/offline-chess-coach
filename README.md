@@ -10,10 +10,13 @@ name of the opening and pawn structure from the chess books. Installable on a ph
 - **Home**: the current game on a small board with Continue, quick starts (computer or friend), and your
   wins, draws and losses against the computer (kept on the phone only).
 - **Play**: a full-width board sized to fit the phone with no page scrolling, player strips, three compact
-  coach cards, and icon buttons for New, Undo, Hint, Flip and Resign. The ⓘ button opens Coach notes
-  (threats, both last moves with notes, the best line, the opening and its book moves, pawn structures).
+  coach cards, and icon buttons for New, Undo and Hint. **More** opens a small menu with Coach notes
+  (threats, both last moves with notes, the best line, the opening and its book moves, pawn structures),
+  Flip the board and Resign game.
 - **Settings**: Auto, Light or Dark theme, sounds, vibration on moves, coach and hint options; each saves at once.
-- Safe-area padding for the iPhone notch and home bar; large touch targets.
+- Built for phones only: no desktop layout, safe-area padding for the iPhone notch and home bar, large
+  touch targets, and taps, sounds and press states that work in iPhone Safari. If a browser cannot start
+  the engine's Web Worker, the computer still plays, searching on the page for up to a second a move.
 - **1 Player** vs the built-in coach engine (`js/engine-core.js`, runs in a Web Worker) or **2 Players** pass-and-play.
 - Side selection; the board flips so your side is at the bottom.
 - Six levels: Novice, Easy, Normal, Intermediate, Advanced, Chess Master.
