@@ -12,7 +12,10 @@ name of the opening and pawn structure from the chess books. Installable on a ph
 - **Play**: a full-width board sized to fit the phone with no page scrolling, player strips, three compact
   coach cards, and icon buttons for New, Undo and Hint. **More** opens a small menu with Coach notes
   (threats, both last moves with notes, the best line, the opening and its book moves, pawn structures),
-  Flip the board and Resign game.
+  Flip the board and Resign game, plus a **Music** switch.
+- **Background music**: a calm loop written for this app and played with Web Audio (no audio files). It
+  stays quiet under the move sounds, starts on the first tap after the intro (iPhone Safari needs a tap),
+  pauses when the app is in the background, and the Music switch in More is remembered.
 - **Settings**: Auto, Light or Dark theme, sounds, vibration on moves, coach and hint options; each saves at once.
 - Built for phones only: no desktop layout, safe-area padding for the iPhone notch and home bar, large
   touch targets, and taps, sounds and press states that work in iPhone Safari. If a browser cannot start
@@ -84,6 +87,7 @@ js/board.js         Board, arrows, red markers
 js/game-extras.js   Captured pieces and the end-of-game coach summary
 js/sound.js         Move sounds made with Web Audio
 js/haptics.js       A light tap on moves (Capacitor Haptics in the app, navigator.vibrate in a browser)
+js/music.js         Background music: a calm loop made with Web Audio, quiet under the move sounds
 js/stats.js         Win, draw and loss counts for the Home screen (pure, tested)
 js/analysis.js      Attacks, threats, captures, pawn-structure names (pure, tested)
 js/openings.js      Opening lookup and book continuations (pure, tested)

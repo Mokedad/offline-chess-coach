@@ -35,6 +35,7 @@
       <symbol id="i-flip" viewBox="0 0 24 24"><path d="M7 4v15M7 19l-3-3M7 19l3-3M17 20V5M17 5l-3 3M17 5l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 4.5c3-1.5 5 .5 7.5.5S17 4 19 4v9c-2 0-3.5 1-5.5 1S9 12 6 13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
       <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="18.5" cy="12" r="2" fill="currentColor"/></symbol>
       <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     </defs>
@@ -280,6 +281,7 @@
   <div id="more" class="modal" hidden>
     <div class="sheet menu-sheet" role="dialog" aria-modal="true" aria-label="More">
       <div class="grabber" aria-hidden="true"></div>
+      <label class="menu-item"><svg><use href="#i-music"/></svg><span>Music</span><input id="music-on" class="switch" type="checkbox"></label>
       <button id="notes-item" class="menu-item"><svg><use href="#i-info"/></svg><span>Coach notes</span></button>
       <button id="flip-btn" class="menu-item"><svg><use href="#i-flip"/></svg><span>Flip the board</span></button>
       <button id="resign-btn" class="menu-item danger"><svg><use href="#i-flag"/></svg><span id="resign-label">Resign game</span></button>

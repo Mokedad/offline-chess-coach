@@ -10,6 +10,7 @@ import { createMonetization, whenDeviceReady } from './monetization.js';
 import { capturedPieces, recordCoachMove, coachSummary } from './game-extras.js';
 import { createSounds } from './sound.js';
 import { createHaptics } from './haptics.js';
+import { createMusic } from './music.js';
 import { STATS_KEY, parseStats, outcomeFor, addGame, coachLine } from './stats.js';
 
 // Six difficulty tiers. Depth is in plies for the coach engine; skill (0-20) makes the
@@ -31,7 +32,7 @@ const $ = (id) => document.getElementById(id);
 // hints: 'always' shows the top 3 moves every turn; 'tap' keeps them hidden until you tap Hint.
 const defaults = {
   mode: '1p', humanColor: 'w', level: 'normal', flipWhenBlack: true, showEnemy: false, coach: true,
-  hints: 'always', sound: true, haptics: true, theme: 'system',
+  hints: 'always', sound: true, haptics: true, theme: 'system', music: true,
 };
 const VIEW_TITLES = { home: 'Chess Coach', play: 'Chess Coach', openings: 'Openings', settings: 'Settings' };
 const INTRO_MS = 1600; // the MOKE Apps intro stays at least this long, and doubles as the loading screen
@@ -68,6 +69,8 @@ const state = {
 let board;
 let engine;
 let money;
+let music;
+let introGone = false;
 let sounds;
 let haptics;
 let homeBoard;
@@ -1100,7 +1103,17 @@ function bindOpenings() {
 
 function bindPlay() {
   $('new-btn').addEventListener('click', () => openSetup());
-  $('more-btn').addEventListener('click', () => { renderActions(); openModal('more'); });
+  $('more-btn').addEventListener('click', () => {
+    renderActions();
+    $('music-on').checked = state.settings.music;
+    openModal('more');
+  });
+  // Music on/off, remembered with the other settings. The change comes from a tap, so iPhone lets it play.
+  $('music-on').addEventListener('change', () => {
+    state.settings.music = $('music-on').checked;
+    save();
+    if (music) music.setEnabled(state.settings.music);
+  });
   $('notes-item').addEventListener('click', () => { closeModal('more'); openModal('notes'); });
   $('again-btn').addEventListener('click', () => startNewGame());
   $('result-close').addEventListener('click', () => { state.resultDismissed = true; render(); });
@@ -1163,6 +1176,8 @@ function runIntro(loaded) {
   const hide = () => {
     if (gone) return;
     gone = true;
+    introGone = true;
+    if (music) music.allow(); // the music starts on the next tap
     intro.classList.add('out');
     setTimeout(() => intro.remove(), 500);
   };
@@ -1209,6 +1224,9 @@ async function init() {
   sounds.setEnabled(state.settings.sound);
   haptics = createHaptics();
   haptics.setEnabled(state.settings.haptics);
+  music = createMusic();
+  music.setEnabled(state.settings.music);
+  if (introGone) music.allow();
   startEngine();
   whenDeviceReady().then(() => money.start()).catch((err) => console.warn('[Money]', err));
   showView('home');

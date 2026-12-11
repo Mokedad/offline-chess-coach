@@ -560,6 +560,7 @@ main.fit { overflow: hidden; padding: 6px 8px 6px; container-type: size; }
   cursor: pointer;
 }
 .menu-item svg { width: 24px; height: 24px; color: var(--accent); flex: none; }
+.menu-item .switch { margin-left: auto; }
 .menu-item:active:not(:disabled) { background: var(--accent-soft); }
 .menu-item:disabled { opacity: 0.4; }
 .menu-item.danger, .menu-item.danger svg { color: var(--red); }
