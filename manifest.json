@@ -1,7 +1,7 @@
 {
-  "name": "Offline Chess Coach",
+  "name": "Chess Coach",
   "short_name": "Chess Coach",
-  "description": "Play Stockfish offline with a top-3 move coach, threat markers and opening names.",
+  "description": "Play the computer offline with a top-3 move coach, threat markers and opening names.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

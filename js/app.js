@@ -1,27 +1,41 @@
 import { Chess } from '../lib/chess.js';
-import { StockfishEngine, formatScore } from './engine.js';
+import { CoachEngine, formatScore } from './engine.js';
 import { BoardView } from './board.js';
 import { analyseThreats, positionMotifs, pieceMap, squareRisk } from './analysis.js';
 import { openingContext, searchOpenings, numberedMoves, normaliseHistory } from './openings.js';
 import { notesFor } from './opening-notes.js';
 import { describeMove } from './move-notes.js';
+import { MONETIZATION } from './monetization-config.js';
+import { createMonetization, whenDeviceReady } from './monetization.js';
+import { capturedPieces, recordCoachMove, coachSummary } from './game-extras.js';
+import { createSounds } from './sound.js';
+import { createHaptics } from './haptics.js';
+import { createMusic } from './music.js';
+import { STATS_KEY, parseStats, outcomeFor, addGame, coachLine } from './stats.js';
 
-// Six difficulty tiers requested in the spec. Novice and Easy add deliberate randomness.
+// Six difficulty tiers. Depth is in plies for the coach engine; skill (0-20) makes the
+// lower levels choose plausible second-best moves; Novice also plays some random moves.
 const LEVELS = {
-  novice: { label: 'Novice', skill: 0, depth: 1, blunder: 0.35 },
-  easy: { label: 'Easy', skill: 3, depth: 2, blunder: 0.1 },
-  normal: { label: 'Normal', skill: 7, depth: 4, blunder: 0 },
-  intermediate: { label: 'Intermediate', skill: 12, depth: 7, blunder: 0 },
-  advanced: { label: 'Advanced', skill: 16, depth: 11, blunder: 0 },
-  master: { label: 'Chess Master', skill: 20, depth: 15, movetime: 4000, blunder: 0 },
+  novice: { label: 'Novice', skill: 0, depth: 1, blunder: 0.2 },
+  easy: { label: 'Easy', skill: 4, depth: 2, blunder: 0.05 },
+  normal: { label: 'Normal', skill: 9, depth: 3, blunder: 0 },
+  intermediate: { label: 'Intermediate', skill: 14, depth: 5, movetime: 1500, blunder: 0 },
+  advanced: { label: 'Advanced', skill: 18, depth: 8, movetime: 2000, blunder: 0 },
+  master: { label: 'Chess Master', skill: 20, depth: 64, movetime: 3000, blunder: 0 },
 };
-const ANALYSIS = { lines: 3, depth: 14, movetime: 4000 };
+const ANALYSIS = { lines: 3, depth: 64, movetime: 2000 };
 const LINE_PLIES = 6;
 const STORE_KEY = 'offline-chess-coach:v1';
 const FILES = 'abcdefgh';
 
 const $ = (id) => document.getElementById(id);
-const defaults = { mode: '1p', humanColor: 'w', level: 'normal', flipWhenBlack: true, showEnemy: false, coach: true };
+// hints: 'always' shows the top 3 moves every turn; 'tap' keeps them hidden until you tap Hint.
+const defaults = {
+  mode: '1p', humanColor: 'w', level: 'normal', flipWhenBlack: true, showEnemy: false, coach: true,
+  hints: 'always', sound: true, haptics: true, theme: 'system', music: true,
+};
+const VIEW_TITLES = { home: 'Chess Coach', play: 'Chess Coach', openings: 'Openings', settings: 'Settings' };
+const INTRO_MS = 1600; // the MOKE Apps intro stays at least this long, and doubles as the loading screen
 
 const state = {
   settings: { ...defaults },
@@ -43,16 +57,34 @@ const state = {
   openingsShown: 80,
   openingsQuery: '',
   activeOpening: null,
+  resigned: null, // colour that resigned, or null
+  resignArmed: false, // first tap on Resign asks for a second tap
+  hintShown: false,
+  coachRecords: [], // { ply, rank } for each of your moves, for the end-of-game summary
+  recorded: false, // this game's result is already in the stats
+  stats: parseStats(null),
+  view: 'home',
 };
 
 let board;
 let engine;
+let money;
+let music;
+let introGone = false;
+let sounds;
+let haptics;
+let homeBoard;
 
 // ---------- Persistence ----------
 
 function save() {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ settings: state.settings, history: state.game.history() }));
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      settings: state.settings,
+      history: state.game.history(),
+      resigned: state.resigned,
+      recorded: state.recorded,
+    }));
   } catch (err) {
     console.warn('[Save] could not write localStorage', err);
   }
@@ -76,13 +108,43 @@ function gameFromHistory(sanList) {
   return game;
 }
 
+function loadStats() {
+  try {
+    state.stats = parseStats(localStorage.getItem(STATS_KEY));
+  } catch {
+    state.stats = parseStats(null);
+  }
+}
+
+/** Counts a finished game against the computer once: win, loss or draw for the player. */
+function recordResult() {
+  if (state.recorded || !gameOver() || state.settings.mode !== '1p') return;
+  if (state.game.history().length === 0) return;
+  const outcome = outcomeFor({
+    human: humanColor(),
+    resigned: state.resigned,
+    mated: state.game.isCheckmate() ? state.game.turn() : null,
+  });
+  state.stats = addGame(state.stats, outcome, state.coachRecords);
+  state.recorded = true;
+  try {
+    localStorage.setItem(STATS_KEY, JSON.stringify(state.stats));
+  } catch (err) {
+    console.warn('[Stats] could not write localStorage', err);
+  }
+  save();
+}
+
 // ---------- Game flow ----------
 
 const humanColor = () => state.settings.humanColor;
 const isHumanTurn = () => state.settings.mode === '2p' || state.game.turn() === humanColor();
 
+/** Over by the rules, or because a player resigned. */
+const gameOver = () => state.game.isGameOver() || Boolean(state.resigned);
+
 function allowedToMove() {
-  return !state.thinking && !state.pendingPromotion && !state.game.isGameOver() && isHumanTurn();
+  return !state.thinking && !state.pendingPromotion && !gameOver() && isHumanTurn();
 }
 
 function clearSelection() {
@@ -91,8 +153,19 @@ function clearSelection() {
   state.riskyTargets = new Set();
 }
 
+/** New game from the buttons: counts the finished game and may show one ad first (iOS app only, if enabled). */
+async function startNewGame() {
+  const plies = state.game.history().length;
+  if (money && (gameOver() || plies >= 10)) money.noteGameFinished();
+  if (money) await money.beforeNewGame();
+  newGame();
+}
+
 function newGame() {
   state.game = new Chess();
+  state.resigned = null;
+  state.recorded = false;
+  state.coachRecords = [];
   state.lastMove = null;
   state.lastInfo = null;
   state.previousInfo = null;
@@ -112,6 +185,8 @@ function refresh() {
   state.candidateIdx = null;
   state.analysis = null;
   state.thinking = false;
+  state.hintShown = false;
+  state.resignArmed = false;
 
   if (settings.mode === '2p') {
     if (settings.flipWhenBlack) state.flipped = game.turn() === 'b';
@@ -119,8 +194,9 @@ function refresh() {
     state.flipped = humanColor() === 'b';
   }
 
+  if (gameOver()) recordResult();
   render();
-  if (game.isGameOver()) return;
+  if (gameOver()) return;
 
   if (settings.mode === '1p' && game.turn() !== humanColor()) {
     playEngineMove(token);
@@ -145,8 +221,7 @@ async function playEngineMove(token) {
     const pick = legal[Math.floor(Math.random() * legal.length)];
     uci = pick.from + pick.to + (pick.promotion || '');
   } else {
-    engine.setSkill(level.skill);
-    const result = await engine.run({ fen, depth: level.depth, movetime: level.movetime || 0, multipv: 1 });
+    const result = await engine.run({ fen, depth: level.depth, movetime: level.movetime || 0, multipv: 1, skill: level.skill });
     if (token !== state.token) return;
     uci = result && result.bestmove;
   }
@@ -162,9 +237,10 @@ async function playEngineMove(token) {
   if (move) {
     state.lastMove = { from: move.from, to: move.to };
     state.previousInfo = state.lastInfo;
-    state.lastInfo = { ...info, by: 'Stockfish' };
+    state.lastInfo = { ...info, by: 'Computer' };
     save();
-    state.animate = { from: move.from, to: move.to, ms: 2000 };
+    playMoveSound(move);
+    state.animate = { from: move.from, to: move.to, ms: 2000, capture: Boolean(move.captured) };
   }
   refresh();
 }
@@ -176,6 +252,7 @@ async function analyseForSideToMove(token) {
     depth: ANALYSIS.depth,
     movetime: ANALYSIS.movetime,
     multipv: ANALYSIS.lines,
+    skill: 20,
   });
   if (token !== state.token || !result) return;
   state.analysis = result.lines;
@@ -192,7 +269,7 @@ function moveIsRisky(fen, from, to, promotion) {
   return squareRisk(pieceMap(probe), to, promotion ? 'p' : moved.type, moved.color) === 'risky';
 }
 
-/** First few plies of Stockfish's best line, as SAN, e.g. ["e4","e5","Nf3"]. */
+/** First few plies of the engine's best line, as SAN, e.g. ["e4","e5","Nf3"]. */
 function lineToSan(fen, pv) {
   const probe = new Chess(fen);
   const out = [];
@@ -239,12 +316,17 @@ function playMove(from, to, promotion) {
     return;
   }
   const info = describeMove(state.game.fen(), from + to + (promotion || ''));
+  const ply = state.game.history().length;
   const move = state.game.move({ from, to, promotion });
   if (!move) return;
+  if (state.settings.mode === '1p') {
+    state.coachRecords = recordCoachMove(state.coachRecords, ply, state.candidates, move.from + move.to + (move.promotion || ''));
+  }
+  playMoveSound(move);
   state.lastMove = { from: move.from, to: move.to };
   state.previousInfo = null;
   state.lastInfo = { ...info, by: 'You' };
-  state.animate = { from: move.from, to: move.to, ms: 2000 };
+  state.animate = { from: move.from, to: move.to, ms: 2000, capture: Boolean(move.captured) };
   clearSelection();
   state.candidateIdx = null;
   save();
@@ -257,12 +339,12 @@ function playCandidate(index) {
   playMove(candidate.from, candidate.to, candidate.promotion);
 }
 
+/** The page scrolls inside <main>, not the window: keep its position while the content is rebuilt. */
 function keepScroll(fn) {
-  const x = window.scrollX;
-  const y = window.scrollY;
-  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const main = $('main');
+  const top = main ? main.scrollTop : 0;
   fn();
-  window.scrollTo(x, y);
+  if (main && main.scrollTop !== top) main.scrollTop = top;
 }
 
 function handleCandidateTap(index) {
@@ -302,6 +384,11 @@ function undo() {
     engine.cancelAll();
     state.thinking = false;
   }
+  if (state.resigned) {
+    state.resigned = null;
+    refresh();
+    return;
+  }
   if (state.game.history().length === 0) return;
   state.game.undo();
   if (state.settings.mode === '1p' && state.game.turn() !== humanColor()) state.game.undo();
@@ -332,7 +419,8 @@ function render() {
   const coachSide = settings.mode === '2p' ? turn : humanColor();
   const coach = analyseThreats(pieces, coachSide);
   const check = game.isCheck() ? findKing(pieces, turn) : null;
-  const arrowsVisible = settings.coach && state.candidates.length > 0 && isHumanTurn() && !state.thinking;
+  const hintsOpen = settings.hints !== 'tap' || state.hintShown;
+  const arrowsVisible = settings.coach && hintsOpen && state.candidates.length > 0 && isHumanTurn() && !state.thinking && !gameOver();
 
   const animate = state.animate;
   state.animate = null;
@@ -355,13 +443,15 @@ function render() {
 
   renderStatus(coach);
   renderLastMove();
-  renderCandidates(arrowsVisible);
+  keepScroll(() => renderCandidates(arrowsVisible));
   renderLine();
   renderOpening();
   renderMotifs(pieces);
   renderPromotion();
-  $('undo-btn').disabled = game.history().length === 0 || state.thinking;
-  const over = game.isGameOver();
+  renderCaptured();
+  renderActions();
+  $('undo-btn').disabled = (game.history().length === 0 && !state.resigned) || state.thinking;
+  const over = gameOver();
   if (!over) state.resultDismissed = false;
   $('game-over').hidden = !over || state.resultDismissed;
   $('result-open').hidden = !over || !state.resultDismissed;
@@ -370,26 +460,37 @@ function render() {
     $('result-title').textContent = result.title;
     $('result-sub').textContent = result.sub;
     $('result-icon').textContent = resultSymbol(game);
+    const summary = coachSummary(state.coachRecords, game.history().length);
+    $('result-summary').textContent = summary;
+    $('result-summary').hidden = !summary;
   }
   renderLevelBar();
+  if (state.view === 'home') renderHome();
 }
 
 function describeLine(info) {
   return `${info.by} played ${info.san}: ${info.name}${info.note ? ' — ' + info.note : ''}`;
 }
 
+/** One short line under the status; both last moves with their notes go in the Coach notes sheet. */
 function renderLastMove() {
   const el = $('last-move');
+  const full = $('last-moves-full');
   const info = state.lastInfo;
   if (!info) {
-    el.textContent = '';
+    el.textContent = state.game.history().length ? '' : 'Tap a piece, or a suggestion below.';
+    full.textContent = '';
     return;
   }
+  el.replaceChildren();
+  const who = document.createElement('strong');
+  who.textContent = `${info.by}: ${info.san}`;
+  el.append(who, ` · ${info.name}`);
   const lines = [];
   if (state.previousInfo) lines.push(describeLine(state.previousInfo));
   lines.push(describeLine(info));
-  el.innerHTML = '';
-  el.append(...lines.map((text, i) => {
+  full.replaceChildren();
+  full.append(...lines.map((text, i) => {
     const span = document.createElement('span');
     span.className = 'last-line';
     if (i === 0 && lines.length > 1) span.classList.add('muted');
@@ -401,6 +502,7 @@ function renderLastMove() {
 /** Win or draw text for a finished game. */
 // Game-app style result symbol: trophy for a win, flag for a loss, handshake for a draw.
 function resultSymbol(game) {
+  if (state.resigned) return state.settings.mode === '2p' ? '🏆' : '🏳️';
   if (!game.isCheckmate()) return '🤝';
   const winner = game.turn() === 'w' ? 'b' : 'w';
   if (state.settings.mode === '2p') return '🏆';
@@ -408,6 +510,10 @@ function resultSymbol(game) {
 }
 
 function resultText(game) {
+  if (state.resigned) {
+    const winner = state.resigned === 'w' ? 'Black' : 'White';
+    return { title: `${winner} wins`, sub: `${state.resigned === 'w' ? 'White' : 'Black'} resigned` };
+  }
   if (game.isCheckmate()) {
     const winner = game.turn() === 'w' ? 'Black' : 'White';
     return { title: `${winner} wins`, sub: 'Checkmate' };
@@ -453,7 +559,9 @@ function renderStatus(coach) {
   const { game, settings } = state;
   const side = game.turn() === 'w' ? 'White' : 'Black';
   let text;
-  if (game.isCheckmate()) {
+  if (state.resigned) {
+    text = `${resultText(game).sub}. ${resultText(game).title}.`;
+  } else if (game.isCheckmate()) {
     text = `Checkmate. ${game.turn() === 'w' ? 'Black' : 'White'} wins.`;
   } else if (game.isStalemate()) {
     text = 'Stalemate. Draw.';
@@ -463,13 +571,10 @@ function renderStatus(coach) {
     text = `${side} to move`;
     if (game.isCheck()) text += ' · Check!';
     if (settings.mode === '1p') {
-      text += state.thinking ? ' · Stockfish is thinking…' : (isHumanTurn() ? ' · Your move' : '');
+      text += state.thinking ? ' · Computer is thinking…' : (isHumanTurn() ? ' · Your move' : '');
     }
   }
   $('status').textContent = text;
-  $('status-sub').textContent = settings.mode === '1p'
-    ? `You play ${humanColor() === 'w' ? 'White' : 'Black'} vs Stockfish (${LEVELS[settings.level].label})`
-    : 'Two players on one device';
 
   const threats = coach.threatened.length;
   const captures = coach.capturable.length;
@@ -481,15 +586,25 @@ function renderStatus(coach) {
   $('engine-error').hidden = !(engine && engine.failed);
 }
 
+/** Under the suggestions: what the picked move is, or the coach's best line. Fixed to one line. */
 function renderLine() {
   const el = $('line-preview');
+  const full = $('line-full');
   const idx = state.candidateIdx ?? 0;
   const c = state.candidates[idx];
-  if (!state.settings.coach || !c || !c.line || c.line.length < 2 || !isHumanTurn()) {
+  const hintsOpen = state.settings.hints !== 'tap' || state.hintShown;
+  if (!state.settings.coach || !c || !isHumanTurn() || !hintsOpen) {
     el.textContent = '';
+    full.textContent = '';
     return;
   }
-  el.textContent = `Calculated ${c.line.length} moves ahead (${c.san} first): ${c.line.join(' → ')}`;
+  const line = c.line && c.line.length >= 2 ? c.line.join(' → ') : '';
+  full.textContent = line ? `Calculated ${c.line.length} moves ahead (${c.san} first): ${line}` : '';
+  if (state.candidateIdx !== null) {
+    el.textContent = `${c.name}${c.risky ? ' · can be taken' : ''} · tap again to play`;
+  } else {
+    el.textContent = line ? `Best line: ${line}` : c.note || '';
+  }
 }
 
 function renderCandidates(visible) {
@@ -499,7 +614,11 @@ function renderCandidates(visible) {
   if (!visible || state.candidates.length === 0) {
     const p = document.createElement('p');
     p.className = 'muted';
-    p.textContent = state.thinking ? 'Stockfish is choosing its move…' : (state.game.isGameOver() ? '' : 'Thinking about the best moves…');
+    const waitingForHint = state.settings.hints === 'tap' && !state.hintShown && isHumanTurn();
+    if (state.thinking) p.textContent = 'The computer is choosing its move…';
+    else if (gameOver()) p.textContent = '';
+    else if (waitingForHint) p.textContent = 'Tap Hint to see the top 3 moves.';
+    else p.textContent = 'Thinking about the best moves…';
     container.appendChild(p);
     return;
   }
@@ -510,15 +629,12 @@ function renderCandidates(visible) {
     card.dataset.candidate = String(i);
     // Stop the browser focusing the card on press, which can scroll the page under the finger.
     card.addEventListener('pointerdown', (e) => e.preventDefault());
-    card.innerHTML = '<span class="badge"></span><span class="body"><span class="line1"><span class="san"></span><span class="name"></span></span><span class="note"></span></span><span class="score"></span>';
+    card.setAttribute('aria-label', `${c.san}: ${c.name}`);
+    card.innerHTML = '<span class="badge"></span><span class="san"></span><span class="score"></span>';
     card.querySelector('.badge').textContent = String(i + 1);
-    card.querySelector('.score').textContent = c.score;
+    card.querySelector('.score').textContent = c.risky ? `${c.score} · risky` : c.score;
     card.querySelector('.san').textContent = c.san;
-    card.querySelector('.name').textContent = c.name;
     if (c.risky) card.classList.add('risky');
-    card.querySelector('.note').textContent = state.candidateIdx === i
-      ? 'Tap again to play it'
-      : (c.risky ? 'Can be taken back here' : c.note);
     container.appendChild(card);
   });
 }
@@ -526,12 +642,11 @@ function renderCandidates(visible) {
 function renderOpening() {
   const history = state.game.history();
   const ctx = openingContext(state.openings, history);
-  const nameEl = $('opening-name');
-  if (ctx.current) {
-    nameEl.textContent = `${ctx.current.name} (${ctx.current.eco})`;
-  } else {
-    nameEl.textContent = history.length ? 'Out of book' : 'Starting position';
-  }
+  const name = ctx.current
+    ? `${ctx.current.name} (${ctx.current.eco})`
+    : (history.length ? 'Out of book' : 'Starting position');
+  $('opening-name').textContent = name;
+  $('notes-opening').textContent = name;
   const note = ctx.current && notesFor(ctx.current.name);
   $('opening-plan').textContent = note ? note.plan : '';
 
@@ -577,35 +692,241 @@ function renderPromotion() {
   }
 }
 
+/** Captured pieces and the material lead, in the strips above and below the board. */
+function renderCaptured() {
+  const cap = capturedPieces(state.game.history({ verbose: true }));
+  // The strip below the board belongs to the side at the bottom.
+  const bottom = state.flipped ? 'b' : 'w';
+  const top = bottom === 'w' ? 'b' : 'w';
+  fillStrip($('captured-top'), cap[top], top === 'w' ? 'b' : 'w', cap.lead.color === top ? cap.lead.points : 0);
+  fillStrip($('captured-bottom'), cap[bottom], bottom === 'w' ? 'b' : 'w', cap.lead.color === bottom ? cap.lead.points : 0);
+  const names = playerNames();
+  $('player-top').textContent = names[top];
+  $('player-bottom').textContent = names[bottom];
+  $('strip-top').classList.toggle('to-move', state.game.turn() === top && !gameOver());
+  $('strip-bottom').classList.toggle('to-move', state.game.turn() === bottom && !gameOver());
+  $('strip-top').classList.toggle('thinking', state.thinking && state.game.turn() === top);
+  $('strip-bottom').classList.toggle('thinking', state.thinking && state.game.turn() === bottom);
+}
+
+function playerNames() {
+  if (state.settings.mode === '2p') return { w: 'White', b: 'Black' };
+  const cpu = `Computer · ${LEVELS[state.settings.level].label}`;
+  return humanColor() === 'w' ? { w: 'You', b: cpu } : { w: cpu, b: 'You' };
+}
+
+function fillStrip(el, types, color, lead) {
+  el.replaceChildren();
+  for (const type of types) {
+    const img = document.createElement('img');
+    img.className = 'cap';
+    img.alt = '';
+    img.draggable = false;
+    img.src = `./pieces/${color}${type.toUpperCase()}.png`;
+    el.appendChild(img);
+  }
+  if (lead > 0) {
+    const span = document.createElement('span');
+    span.className = 'lead';
+    span.textContent = `+${lead}`;
+    el.appendChild(span);
+  }
+}
+
+/** Hint and Resign follow the game: Hint only when hints wait for a tap, Resign only in a live game. */
+function renderActions() {
+  const { settings } = state;
+  const hint = $('hint-btn');
+  hint.hidden = !(settings.coach && settings.hints === 'tap');
+  hint.disabled = !allowedToMove() || state.hintShown;
+  const resign = $('resign-btn');
+  resign.disabled = gameOver() || state.game.history().length === 0;
+  $('resign-label').textContent = state.resignArmed ? 'Tap again to resign' : 'Resign game';
+  resign.classList.toggle('armed', state.resignArmed);
+}
+
+function showHint() {
+  if (!allowedToMove()) return;
+  state.hintShown = true;
+  render();
+}
+
+/** First tap arms the button; a second tap within a few seconds resigns. */
+let resignTimer = null;
+function resign() {
+  if (gameOver() || state.game.history().length === 0) return;
+  if (!state.resignArmed) {
+    state.resignArmed = true;
+    renderActions();
+    clearTimeout(resignTimer);
+    resignTimer = setTimeout(() => { state.resignArmed = false; renderActions(); }, 3000);
+    return;
+  }
+  clearTimeout(resignTimer);
+  state.resignArmed = false;
+  closeModal('more');
+  // In a game against the computer you resign; with a friend, the side to move resigns.
+  state.resigned = state.settings.mode === '1p' ? humanColor() : state.game.turn();
+  if (engine) engine.cancelAll();
+  state.token++;
+  state.thinking = false;
+  state.resultDismissed = false;
+  clearSelection();
+  sounds.play('end');
+  if (haptics) haptics.tap('heavy');
+  recordResult();
+  save();
+  render();
+}
+
+function playMoveSound(move) {
+  const ending = state.game.isCheckmate() || state.game.isDraw();
+  if (haptics) haptics.tap(ending ? 'heavy' : (move.captured || state.game.isCheck()) ? 'medium' : 'light');
+  if (!sounds) return;
+  if (ending) sounds.play('end');
+  else if (state.game.isCheck()) sounds.play('check');
+  else if (move.captured) sounds.play('capture');
+  else sounds.play('move');
+}
+
 // ---------- Settings / menu ----------
 
+/** The New game sheet: who you play, which side, and the computer's level. */
 function syncSetupControls() {
   const s = state.settings;
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === s.mode));
-  $('level-select').value = s.level;
-  $('side-select').value = s.humanColor;
-  $('flip-when-black').checked = s.flipWhenBlack;
-  $('show-enemy').checked = s.showEnemy;
-  $('coach-on').checked = s.coach;
+  document.querySelectorAll('[data-side]').forEach((b) => b.classList.toggle('on', b.dataset.side === s.humanColor));
+  document.querySelectorAll('[data-level-pick]').forEach((b) => b.classList.toggle('on', b.dataset.levelPick === s.level));
   $('side-row').hidden = s.mode !== '1p';
-  $('flip-row').hidden = s.mode !== '2p';
+  $('level-row').hidden = s.mode !== '1p';
+}
+
+/** The Settings tab: every switch saves and takes effect straight away. */
+function syncSettings() {
+  const s = state.settings;
+  document.querySelectorAll('[data-theme-pick]').forEach((b) => b.classList.toggle('on', b.dataset.themePick === s.theme));
+  document.querySelectorAll('[data-hints-pick]').forEach((b) => b.classList.toggle('on', b.dataset.hintsPick === s.hints));
+  $('sound-on').checked = s.sound;
+  $('haptics-on').checked = s.haptics;
+  $('coach-on').checked = s.coach;
+  $('show-enemy').checked = s.showEnemy;
+  $('flip-when-black').checked = s.flipWhenBlack;
+  $('hints-row').hidden = !s.coach;
+}
+
+function applyTheme() {
+  const root = document.documentElement;
+  root.classList.toggle('theme-dark', state.settings.theme === 'dark');
+  root.classList.toggle('theme-light', state.settings.theme === 'light');
+}
+
+function openSetup(mode) {
+  if (mode) state.settings.mode = mode;
+  syncSetupControls();
+  openModal('setup');
 }
 
 function bindSetup() {
-  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
-    state.settings.mode = b.dataset.mode;
+  const pick = (selector, apply) => document.querySelectorAll(selector).forEach((b) => b.addEventListener('click', () => {
+    apply(b);
     syncSetupControls();
   }));
-  $('side-select').addEventListener('change', (e) => { state.settings.humanColor = e.target.value; });
-  $('level-select').addEventListener('change', (e) => { state.settings.level = e.target.value; });
-  $('flip-when-black').addEventListener('change', (e) => { state.settings.flipWhenBlack = e.target.checked; });
-  $('show-enemy').addEventListener('change', (e) => { state.settings.showEnemy = e.target.checked; });
-  $('coach-on').addEventListener('change', (e) => { state.settings.coach = e.target.checked; });
+  pick('[data-mode]', (b) => { state.settings.mode = b.dataset.mode; });
+  pick('[data-side]', (b) => { state.settings.humanColor = b.dataset.side; });
+  pick('[data-level-pick]', (b) => { state.settings.level = b.dataset.levelPick; });
   $('start-btn').addEventListener('click', () => {
     closeModal('setup');
-    newGame();
+    showView('play');
+    startNewGame();
   });
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeModal(b.dataset.close)));
+  // Tapping the dimmed area outside a sheet closes it (not the promotion choice, which needs an answer).
+  for (const id of ['setup', 'notes', 'more']) {
+    $(id).addEventListener('click', (e) => { if (e.target === $(id)) closeModal(id); });
+  }
+}
+
+function bindSettings() {
+  const changed = (apply) => () => { apply(); save(); syncSettings(); render(); };
+  document.querySelectorAll('[data-theme-pick]').forEach((b) => b.addEventListener('click', changed(() => {
+    state.settings.theme = b.dataset.themePick;
+    applyTheme();
+  })));
+  document.querySelectorAll('[data-hints-pick]').forEach((b) => b.addEventListener('click', changed(() => {
+    state.settings.hints = b.dataset.hintsPick;
+  })));
+  $('sound-on').addEventListener('change', changed(() => {
+    state.settings.sound = $('sound-on').checked;
+    sounds.setEnabled(state.settings.sound);
+  }));
+  $('haptics-on').addEventListener('change', changed(() => {
+    state.settings.haptics = $('haptics-on').checked;
+    haptics.setEnabled(state.settings.haptics);
+    haptics.tap('light');
+  }));
+  $('show-enemy').addEventListener('change', changed(() => { state.settings.showEnemy = $('show-enemy').checked; }));
+  $('flip-when-black').addEventListener('change', changed(() => { state.settings.flipWhenBlack = $('flip-when-black').checked; }));
+  // Turning the coach on asks the engine for this position's top moves.
+  $('coach-on').addEventListener('change', () => {
+    state.settings.coach = $('coach-on').checked;
+    save();
+    syncSettings();
+    refresh();
+  });
+}
+
+// ---------- Home ----------
+
+function renderHome() {
+  const { game, settings } = state;
+  if (!homeBoard) homeBoard = new BoardView($('home-board'), { onSquare: () => showView('play'), onArrow: () => {} });
+  const last = game.history({ verbose: true }).slice(-1)[0];
+  homeBoard.render({
+    pieces: pieceMap(game),
+    flipped: state.flipped,
+    selected: null,
+    targets: new Set(),
+    last: last ? { from: last.from, to: last.to } : null,
+    check: null,
+    threatened: [],
+    capturable: [],
+    enemyControlled: new Set(),
+    showEnemy: false,
+    arrows: [],
+    selectedArrow: null,
+  });
+  const plies = game.history().length;
+  const vs = settings.mode === '1p' ? `vs Computer · ${LEVELS[settings.level].label}` : 'Two players, one phone';
+  if (gameOver()) {
+    const result = resultText(game);
+    $('home-kicker').textContent = 'Last game';
+    $('home-title').textContent = result.title;
+    $('home-sub').textContent = `${result.sub}. ${vs}`;
+    $('continue-btn').textContent = 'See the final board';
+  } else if (plies === 0) {
+    $('home-kicker').textContent = 'New game';
+    $('home-title').textContent = 'Ready when you are';
+    $('home-sub').textContent = vs;
+    $('continue-btn').textContent = 'Start playing';
+  } else {
+    $('home-kicker').textContent = 'Your game';
+    $('home-title').textContent = `Move ${Math.ceil((plies + 1) / 2)} · ${game.turn() === 'w' ? 'White' : 'Black'} to move`;
+    $('home-sub').textContent = vs;
+    $('continue-btn').textContent = 'Continue game';
+  }
+  const st = state.stats;
+  $('stat-played').textContent = String(st.played);
+  $('stat-wins').textContent = String(st.wins);
+  $('stat-draws').textContent = String(st.draws);
+  $('stat-losses').textContent = String(st.losses);
+  $('stat-coach').textContent = coachLine(st)
+    || 'Finish a game against the computer to see how often you find the coach\'s top moves.';
+}
+
+function bindHome() {
+  $('continue-btn').addEventListener('click', () => showView('play'));
+  document.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => openSetup(b.dataset.quick)));
+  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
 }
 
 function openModal(id) { $(id).hidden = false; }
@@ -693,14 +1014,60 @@ function renderDetail() {
 }
 
 function showView(name) {
-  $('play-view').hidden = name !== 'play';
-  $('openings-view').hidden = name !== 'openings';
-  document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === name));
+  const previous = state.view;
+  state.view = name;
+  for (const view of ['home', 'play', 'openings', 'settings']) $(`${view}-view`).hidden = view !== name;
+  document.querySelectorAll('.tab[data-view]').forEach((b) => {
+    b.classList.toggle('on', b.dataset.view === name);
+    if (b.dataset.view === name) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  $('view-title').textContent = VIEW_TITLES[name];
+  $('opening-name').hidden = name !== 'play';
+  // The game screen is sized to fit the phone and never scrolls; the others scroll inside <main>.
+  $('main').classList.toggle('fit', name === 'play');
+  if (previous !== name) $('main').scrollTop = 0;
+  if (name === 'home') renderHome();
+  if (name === 'settings') syncSettings();
   if (name === 'openings') {
     $('detail').hidden = true;
     $('opening-list-wrap').hidden = false;
     renderOpeningList();
   }
+  if (money) {
+    if (name === 'openings') money.showBanner(document.querySelector('.tabbar').offsetHeight);
+    else money.hideBanner();
+  }
+}
+
+// ---------- Ads and Remove ads (iOS app only; off unless enabled in monetization-config.js) ----------
+
+function renderMoney() {
+  if (!money) return;
+  const v = money.view();
+  $('money-section').hidden = !(v.showRemoveAds || v.showRestore || v.showPrivacy || v.owned);
+  $('remove-ads-btn').hidden = !v.showRemoveAds;
+  $('remove-ads-btn').textContent = v.price ? `Remove ads (${v.price})` : 'Remove ads';
+  $('restore-btn').hidden = !v.showRestore;
+  $('ad-privacy-btn').hidden = !v.showPrivacy;
+  $('ads-removed').hidden = !v.owned;
+}
+
+function bindMoney() {
+  const note = (text) => { $('money-note').textContent = text; };
+  $('remove-ads-btn').addEventListener('click', async () => {
+    note('Opening the App Store…');
+    const r = await money.buyRemoveAds();
+    note(r.ok ? '' : 'The purchase did not go through. You have not been charged.');
+    renderMoney();
+  });
+  $('restore-btn').addEventListener('click', async () => {
+    note('Checking your purchases…');
+    const r = await money.restore();
+    note(!r.ok ? 'Could not reach the App Store. Try again later.' : (r.owned ? 'Ads removed. Thank you!' : 'No earlier purchase found on this Apple ID.'));
+    renderMoney();
+  });
+  $('ad-privacy-btn').addEventListener('click', () => money.showPrivacyOptions());
 }
 
 function bindOpenings() {
@@ -729,38 +1096,50 @@ function bindOpenings() {
   $('detail-load').addEventListener('click', () => {
     if (state.activeOpening) loadLine(state.activeOpening.m);
   });
-  document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
+  document.querySelectorAll('.tab[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
 }
 
 // ---------- Wiring ----------
 
 function bindPlay() {
-  $('new-btn').addEventListener('click', () => { syncSetupControls(); openModal('setup'); });
-  $('again-btn').addEventListener('click', () => newGame());
+  $('new-btn').addEventListener('click', () => openSetup());
+  $('more-btn').addEventListener('click', () => {
+    renderActions();
+    $('music-on').checked = state.settings.music;
+    openModal('more');
+  });
+  // Music on/off, remembered with the other settings. The change comes from a tap, so iPhone lets it play.
+  $('music-on').addEventListener('change', () => {
+    state.settings.music = $('music-on').checked;
+    save();
+    if (music) music.setEnabled(state.settings.music);
+  });
+  $('notes-item').addEventListener('click', () => { closeModal('more'); openModal('notes'); });
+  $('again-btn').addEventListener('click', () => startNewGame());
   $('result-close').addEventListener('click', () => { state.resultDismissed = true; render(); });
   $('result-open').addEventListener('click', () => { state.resultDismissed = false; render(); });
-  $('menu-btn').addEventListener('click', () => { syncSetupControls(); openModal('setup'); });
+  $('menu-btn').addEventListener('click', () => openSetup());
   $('undo-btn').addEventListener('click', undo);
-  $('flip-now').addEventListener('click', () => {
+  $('hint-btn').addEventListener('click', showHint);
+  $('resign-btn').addEventListener('click', resign);
+  $('flip-btn').addEventListener('click', () => {
     state.flipped = !state.flipped;
-    closeModal('setup');
+    closeModal('more');
     render();
   });
   $('candidates').addEventListener('click', (e) => {
     const card = e.target.closest('[data-candidate]');
-    if (card) {
-      keepScroll(() => handleCandidateTap(Number(card.dataset.candidate)));
-      // Browsers can scroll after the click handler returns; restore again on the next frame.
-      const { scrollX, scrollY } = window;
-      requestAnimationFrame(() => window.scrollTo(scrollX, scrollY));
-    }
+    if (card) handleCandidateTap(Number(card.dataset.candidate));
   });
   $('book-next').addEventListener('click', (e) => {
     const chip = e.target.closest('[data-book-san]');
     if (!chip || !allowedToMove()) return;
     const wanted = normaliseHistory([chip.dataset.bookSan])[0];
     const move = state.game.moves({ verbose: true }).find((m) => normaliseHistory([m.san])[0] === wanted);
-    if (move) playMove(move.from, move.to, move.promotion);
+    if (move) {
+      closeModal('notes');
+      playMove(move.from, move.to, move.promotion);
+    }
   });
   $('promotion').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-promote]');
@@ -781,7 +1160,7 @@ function bindPlay() {
 
 function startEngine() {
   try {
-    engine = new StockfishEngine('lib/stockfish.js');
+    engine = new CoachEngine('js/engine-worker.js');
     engine.ready().then(() => render()).catch(() => render());
   } catch (err) {
     console.error('[Engine] could not start', err);
@@ -789,16 +1168,46 @@ function startEngine() {
   }
 }
 
+/** The MOKE Apps intro: shown while the app loads, for at least INTRO_MS, then it fades out. Tap skips it. */
+function runIntro(loaded) {
+  const intro = $('intro');
+  if (!intro) return;
+  let gone = false;
+  const hide = () => {
+    if (gone) return;
+    gone = true;
+    introGone = true;
+    if (music) music.allow(); // the music starts on the next tap
+    intro.classList.add('out');
+    setTimeout(() => intro.remove(), 500);
+  };
+  intro.addEventListener('click', hide);
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  // Never hold the app for more than four seconds, even if loading is slow.
+  Promise.race([Promise.all([wait(INTRO_MS), loaded.catch(() => null)]), wait(4000)]).then(hide);
+}
+
 async function init() {
+  // iPhone Safari only shows :active press states once the page listens for touches.
+  document.addEventListener('touchstart', () => {}, { passive: true });
+  let markLoaded;
+  runIntro(new Promise((resolve) => { markLoaded = resolve; }));
   bindPlay();
   bindSetup();
+  bindSettings();
+  bindHome();
   bindLevelBar();
   bindOpenings();
+  money = createMonetization(MONETIZATION, renderMoney);
+  bindMoney();
+  renderMoney();
 
   const saved = loadSaved();
   if (saved && saved.settings) {
     state.settings = { ...defaults, ...saved.settings };
     state.game = gameFromHistory(saved.history || []);
+    state.resigned = saved.resigned === 'w' || saved.resigned === 'b' ? saved.resigned : null;
+    state.recorded = Boolean(saved.recorded);
     state.lastMove = state.game.history({ verbose: true }).slice(-1).map((m) => ({ from: m.from, to: m.to }))[0] || null;
   }
 
@@ -809,10 +1218,22 @@ async function init() {
     console.error('[Openings] could not load data', err);
   }
 
+  loadStats();
+  applyTheme();
+  sounds = createSounds();
+  sounds.setEnabled(state.settings.sound);
+  haptics = createHaptics();
+  haptics.setEnabled(state.settings.haptics);
+  music = createMusic();
+  music.setEnabled(state.settings.music);
+  if (introGone) music.allow();
   startEngine();
+  whenDeviceReady().then(() => money.start()).catch((err) => console.warn('[Money]', err));
+  showView('home');
   refresh();
-  showView('play');
   syncSetupControls();
+  syncSettings();
+  markLoaded();
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch((err) => console.warn('[SW]', err));

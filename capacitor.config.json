@@ -1,0 +1,9 @@
+{
+  "appId": "com.mokedad.chesscoach",
+  "appName": "Chess Coach",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f4ead8"
+  }
+}

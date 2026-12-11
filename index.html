@@ -3,11 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#7a4a24">
-  <meta name="description" content="Offline chess coach: play Stockfish and get the top 3 moves, threats and opening names after every move.">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#b77c4a">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1f1610">
+  <meta name="description" content="Offline chess coach: play the computer and get the top 3 moves, threats and opening names after every move.">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Chess Coach">
-  <title>Offline Chess Coach</title>
+  <title>Chess Coach</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
@@ -19,26 +22,85 @@
     <defs><linearGradient id="gW" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f6e6c4"/><stop offset="0.28" stop-color="#e2c697"/><stop offset="0.55" stop-color="#c99f6a"/><stop offset="0.82" stop-color="#a87a48"/><stop offset="1" stop-color="#7e5731"/></linearGradient><linearGradient id="gB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b4526"/><stop offset="0.3" stop-color="#3f2713"/><stop offset="0.65" stop-color="#241509"/><stop offset="1" stop-color="#0f0804"/></linearGradient><symbol id="w-p" viewBox="0 0 45 45"><g fill="url(#gW)" stroke="#6b4a28" stroke-width="1.1" stroke-linejoin="round"><path d="M9.5 41.2Q9.5 38.8 12.5 38.4H32.5Q35.5 38.8 35.5 41.2V42.6Q22.5 44.4 9.5 42.6Z"/><path d="M12.5 38.4Q13.4 35.4 16.5 34.6H28.5Q31.6 35.4 32.5 38.4Z"/><path d="M14.6 34.6C14.6 30 17.4 28 18.6 25C19.2 23.6 17.8 22.6 17.8 21.2H27.2C27.2 22.6 25.8 23.6 26.4 25C27.6 28 30.4 30 30.4 34.6Z"/><rect x="16.6" y="19.2" width="11.8" height="2.4" rx="1.2"/><circle cx="22.5" cy="14.2" r="5.6"/><path d="M19.4 19.2Q22.5 18.4 25.6 19.2V21.2H19.4Z"/></g></symbol><symbol id="w-r" viewBox="0 0 45 45"><g fill="url(#gW)" stroke="#6b4a28" stroke-width="1.1" stroke-linejoin="round"><path d="M9.5 41.2Q9.5 38.8 12.5 38.4H32.5Q35.5 38.8 35.5 41.2V42.6Q22.5 44.4 9.5 42.6Z"/><path d="M12.5 38.4Q13.4 35.4 16.5 34.6H28.5Q31.6 35.4 32.5 38.4Z"/><path d="M15.2 34.6C15.4 29 15.9 24.5 16.2 19.2H28.8C29.1 24.5 29.6 29 29.8 34.6Z"/><rect x="13.2" y="16.6" width="18.6" height="3.6" rx="1.2"/><path d="M12.6 16.6V8.2H16.8V11.4H20.2V8.2H24.8V11.4H28.2V8.2H32.4V16.6Z"/></g></symbol><symbol id="w-b" viewBox="0 0 45 45"><g fill="url(#gW)" stroke="#6b4a28" stroke-width="1.1" stroke-linejoin="round"><path d="M9.5 41.2Q9.5 38.8 12.5 38.4H32.5Q35.5 38.8 35.5 41.2V42.6Q22.5 44.4 9.5 42.6Z"/><path d="M12.5 38.4Q13.4 35.4 16.5 34.6H28.5Q31.6 35.4 32.5 38.4Z"/><path d="M14.6 34.6C14.6 30 17.4 28 18.6 25C19.2 23.6 17.8 22.6 17.8 21.2H27.2C27.2 22.6 25.8 23.6 26.4 25C27.6 28 30.4 30 30.4 34.6Z"/><rect x="16.6" y="19.2" width="11.8" height="2.4" rx="1.2"/><path d="M22.5 5C26.4 8.6 27.2 12.6 24.6 15.6C23.9 16.4 23.9 17.2 25.4 17.6H19.6C21.1 17.2 21.1 16.4 20.4 15.6C17.8 12.6 18.6 8.6 22.5 5Z"/><circle cx="22.5" cy="3.4" r="2.1"/><path d="M20.2 13.6L24.8 9.0" stroke="#8a6a42" stroke-width="1.7" stroke-linecap="round" fill="none"/></g></symbol><symbol id="w-n" viewBox="0 0 45 45"><g fill="url(#gW)" stroke="#6b4a28" stroke-width="1.1" stroke-linejoin="round"><path d="M9.5 41.2Q9.5 38.8 12.5 38.4H32.5Q35.5 38.8 35.5 41.2V42.6Q22.5 44.4 9.5 42.6Z"/><path d="M12.5 38.4Q13.4 35.4 16.5 34.6H28.5Q31.6 35.4 32.5 38.4Z"/><path d="M13.6 34.6L14.6 30.6H30.4L31.4 34.6Z"/><path d="M13.4 30.6C12.2 27.8 12.6 24.6 14.2 22.4C12.6 20.6 11 18.6 10.6 16.2C10.2 13.8 10.8 11.2 12.4 9.2L15.2 5.2L17.6 3.4L19.6 5.2C24.6 6.8 28.8 10.6 31.4 15.6L33.8 20.8C34.6 22.6 34.4 24.4 33 25.6L32.6 30.6Z"/><path d="M33.8 20.8L36.6 21.6L34.6 23.4Z"/><circle cx="15.2" cy="12.2" r="1.5" fill="#8a6a42" stroke="none"/><path d="M22.4 9.4C25.6 12.8 27.4 16.8 27.2 21.6" stroke="#8a6a42" stroke-width="1.3" stroke-linecap="round" fill="none"/></g></symbol><symbol id="w-q" viewBox="0 0 45 45"><g fill="url(#gW)" stroke="#6b4a28" stroke-width="1.1" stroke-linejoin="round"><path d="M9.5 41.2Q9.5 38.8 12.5 38.4H32.5Q35.5 38.8 35.5 41.2V42.6Q22.5 44.4 9.5 42.6Z"/><path d="M12.5 38.4Q13.4 35.4 16.5 34.6H28.5Q31.6 35.4 32.5 38.4Z"/><path d="M14.8 34.6C14.8 29 16.6 25 18.2 21H26.8C28.4 25 30.2 29 30.2 34.6Z"/><rect x="16.4" y="19.4" width="12.2" height="2.6" rx="1.2"/><path d="M12 19.4L9.8 10.6L15.6 14.8L22.5 6.2L29.4 14.8L35.2 10.6L33 19.4Z"/><circle cx="9.8" cy="9.4" r="2"/><circle cx="15.8" cy="6.2" r="2"/><circle cx="22.5" cy="4.6" r="2.1"/><circle cx="29.2" cy="6.2" r="2"/><circle cx="35.2" cy="9.4" r="2"/></g></symbol><symbol id="w-k" viewBox="0 0 45 45"><g fill="url(#gW)" stroke="#6b4a28" stroke-width="1.1" stroke-linejoin="round"><path d="M9.5 41.2Q9.5 38.8 12.5 38.4H32.5Q35.5 38.8 35.5 41.2V42.6Q22.5 44.4 9.5 42.6Z"/><path d="M12.5 38.4Q13.4 35.4 16.5 34.6H28.5Q31.6 35.4 32.5 38.4Z"/><path d="M14.8 34.6C14.8 29 16.4 25 17.4 21H27.6C28.6 25 30.2 29 30.2 34.6Z"/><rect x="15.8" y="19.4" width="13.4" height="2.6" rx="1.2"/><path d="M14.2 19.4C14.2 15.6 16.8 13.4 22.5 13.2C28.2 13.4 30.8 15.6 30.8 19.4Z"/><rect x="21" y="1.6" width="3" height="10.2" rx="1"/><rect x="18.4" y="3.9" width="8.2" height="2.9" rx="1"/></g></symbol><symbol id="b-p" viewBox="0 0 45 45"><g fill="url(#gB)" stroke="#0c0603" stroke-width="1.1" stroke-linejoin="round"><path d="M9.5 41.2Q9.5 38.8 12.5 38.4H32.5Q35.5 38.8 35.5 41.2V42.6Q22.5 44.4 9.5 42.6Z"/><path d="M12.5 38.4Q13.4 35.4 16.5 34.6H28.5Q31.6 35.4 32.5 38.4Z"/><path d="M14.6 34.6C14.6 30 17.4 28 18.6 25C19.2 23.6 17.8 22.6 17.8 21.2H27.2C27.2 22.6 25.8 23.6 26.4 25C27.6 28 30.4 30 30.4 34.6Z"/><rect x="16.6" y="19.2" width="11.8" height="2.4" rx="1.2"/><circle cx="22.5" cy="14.2" r="5.6"/><path d="M19.4 19.2Q22.5 18.4 25.6 19.2V21.2H19.4Z"/></g></symbol><symbol id="b-r" viewBox="0 0 45 45"><g fill="url(#gB)" stroke="#0c0603" stroke-width="1.1" stroke-linejoin="round"><path d="M9.5 41.2Q9.5 38.8 12.5 38.4H32.5Q35.5 38.8 35.5 41.2V42.6Q22.5 44.4 9.5 42.6Z"/><path d="M12.5 38.4Q13.4 35.4 16.5 34.6H28.5Q31.6 35.4 32.5 38.4Z"/><path d="M15.2 34.6C15.4 29 15.9 24.5 16.2 19.2H28.8C29.1 24.5 29.6 29 29.8 34.6Z"/><rect x="13.2" y="16.6" width="18.6" height="3.6" rx="1.2"/><path d="M12.6 16.6V8.2H16.8V11.4H20.2V8.2H24.8V11.4H28.2V8.2H32.4V16.6Z"/></g></symbol><symbol id="b-b" viewBox="0 0 45 45"><g fill="url(#gB)" stroke="#0c0603" stroke-width="1.1" stroke-linejoin="round"><path d="M9.5 41.2Q9.5 38.8 12.5 38.4H32.5Q35.5 38.8 35.5 41.2V42.6Q22.5 44.4 9.5 42.6Z"/><path d="M12.5 38.4Q13.4 35.4 16.5 34.6H28.5Q31.6 35.4 32.5 38.4Z"/><path d="M14.6 34.6C14.6 30 17.4 28 18.6 25C19.2 23.6 17.8 22.6 17.8 21.2H27.2C27.2 22.6 25.8 23.6 26.4 25C27.6 28 30.4 30 30.4 34.6Z"/><rect x="16.6" y="19.2" width="11.8" height="2.4" rx="1.2"/><path d="M22.5 5C26.4 8.6 27.2 12.6 24.6 15.6C23.9 16.4 23.9 17.2 25.4 17.6H19.6C21.1 17.2 21.1 16.4 20.4 15.6C17.8 12.6 18.6 8.6 22.5 5Z"/><circle cx="22.5" cy="3.4" r="2.1"/><path d="M20.2 13.6L24.8 9.0" stroke="#c9a06a" stroke-width="1.7" stroke-linecap="round" fill="none"/></g></symbol><symbol id="b-n" viewBox="0 0 45 45"><g fill="url(#gB)" stroke="#0c0603" stroke-width="1.1" stroke-linejoin="round"><path d="M9.5 41.2Q9.5 38.8 12.5 38.4H32.5Q35.5 38.8 35.5 41.2V42.6Q22.5 44.4 9.5 42.6Z"/><path d="M12.5 38.4Q13.4 35.4 16.5 34.6H28.5Q31.6 35.4 32.5 38.4Z"/><path d="M13.6 34.6L14.6 30.6H30.4L31.4 34.6Z"/><path d="M13.4 30.6C12.2 27.8 12.6 24.6 14.2 22.4C12.6 20.6 11 18.6 10.6 16.2C10.2 13.8 10.8 11.2 12.4 9.2L15.2 5.2L17.6 3.4L19.6 5.2C24.6 6.8 28.8 10.6 31.4 15.6L33.8 20.8C34.6 22.6 34.4 24.4 33 25.6L32.6 30.6Z"/><path d="M33.8 20.8L36.6 21.6L34.6 23.4Z"/><circle cx="15.2" cy="12.2" r="1.5" fill="#c9a06a" stroke="none"/><path d="M22.4 9.4C25.6 12.8 27.4 16.8 27.2 21.6" stroke="#c9a06a" stroke-width="1.3" stroke-linecap="round" fill="none"/></g></symbol><symbol id="b-q" viewBox="0 0 45 45"><g fill="url(#gB)" stroke="#0c0603" stroke-width="1.1" stroke-linejoin="round"><path d="M9.5 41.2Q9.5 38.8 12.5 38.4H32.5Q35.5 38.8 35.5 41.2V42.6Q22.5 44.4 9.5 42.6Z"/><path d="M12.5 38.4Q13.4 35.4 16.5 34.6H28.5Q31.6 35.4 32.5 38.4Z"/><path d="M14.8 34.6C14.8 29 16.6 25 18.2 21H26.8C28.4 25 30.2 29 30.2 34.6Z"/><rect x="16.4" y="19.4" width="12.2" height="2.6" rx="1.2"/><path d="M12 19.4L9.8 10.6L15.6 14.8L22.5 6.2L29.4 14.8L35.2 10.6L33 19.4Z"/><circle cx="9.8" cy="9.4" r="2"/><circle cx="15.8" cy="6.2" r="2"/><circle cx="22.5" cy="4.6" r="2.1"/><circle cx="29.2" cy="6.2" r="2"/><circle cx="35.2" cy="9.4" r="2"/></g></symbol><symbol id="b-k" viewBox="0 0 45 45"><g fill="url(#gB)" stroke="#0c0603" stroke-width="1.1" stroke-linejoin="round"><path d="M9.5 41.2Q9.5 38.8 12.5 38.4H32.5Q35.5 38.8 35.5 41.2V42.6Q22.5 44.4 9.5 42.6Z"/><path d="M12.5 38.4Q13.4 35.4 16.5 34.6H28.5Q31.6 35.4 32.5 38.4Z"/><path d="M14.8 34.6C14.8 29 16.4 25 17.4 21H27.6C28.6 25 30.2 29 30.2 34.6Z"/><rect x="15.8" y="19.4" width="13.4" height="2.6" rx="1.2"/><path d="M14.2 19.4C14.2 15.6 16.8 13.4 22.5 13.2C28.2 13.4 30.8 15.6 30.8 19.4Z"/><rect x="21" y="1.6" width="3" height="10.2" rx="1"/><rect x="18.4" y="3.9" width="8.2" height="2.9" rx="1"/></g></symbol></defs>
   </svg>
 
+  <!-- UI icons: simple line drawings made for this app, coloured by CSS (currentColor) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 20h9M9 20c0-3 1.5-4.5 2-6-1.8-.2-3.2-.9-4-2l3.5-5.5L13 4l1 2c2.8 1 4.5 3.6 4.5 7.5V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12.6" cy="8.6" r="1" fill="currentColor"/></symbol>
+      <symbol id="i-learn" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4.5 9.5 4.6 12 6.2c2.5-1.6 5.5-1.7 8-.7V19c-2.5-1-5.5-.9-8 .7-2.5-1.6-5.5-1.7-8-.7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 6.2v13.5" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M5.5 18.5l1.9-1.9M16.6 7.4l1.9-1.9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+      <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 17.5h6M10 21h4M8.2 14.2A6 6 0 1 1 15.8 14.2c-.8.7-1.3 1.6-1.3 2.6V17.5h-5v-.7c0-1-.5-1.9-1.3-2.6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-flip" viewBox="0 0 24 24"><path d="M7 4v15M7 19l-3-3M7 19l3-3M17 20V5M17 5l-3 3M17 5l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 4.5c3-1.5 5 .5 7.5.5S17 4 19 4v9c-2 0-3.5 1-5.5 1S9 12 6 13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="18.5" cy="12" r="2" fill="currentColor"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- ================= STUDIO INTRO (MOKE Apps) ================= -->
+  <div id="intro" class="intro" role="img" aria-label="MOKE Apps">
+    <div class="intro-mark">
+      <svg class="intro-star" viewBox="0 0 120 40" aria-hidden="true">
+        <defs><linearGradient id="trail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#111" stop-opacity="0"/><stop offset="1" stop-color="#111" stop-opacity="0.55"/></linearGradient></defs>
+        <path d="M4 30 L98 12" stroke="url(#trail)" stroke-width="2" stroke-linecap="round"/>
+        <path d="M104 4l2.3 5.7L112 12l-5.7 2.3L104 20l-2.3-5.7L96 12l5.7-2.3Z" fill="#111"/>
+      </svg>
+      <p class="intro-word">MOKE <span>Apps</span></p>
+    </div>
+  </div>
+
   <header class="topbar">
-    <h1>Chess Coach</h1>
-    <p id="status-sub" class="sub" hidden></p>
+    <div class="title-wrap">
+      <h1 id="view-title">Chess Coach</h1>
+      <p id="opening-name" class="opening-line" hidden>Starting position</p>
+    </div>
   </header>
 
-  <main>
+  <main id="main">
+    <!-- ================= HOME ================= -->
+    <section id="home-view" hidden>
+      <div class="hero">
+        <div class="hero-board"><div id="home-board" class="board mini"></div></div>
+        <div class="hero-text">
+          <p id="home-kicker" class="kicker">Your game</p>
+          <h2 id="home-title" class="hero-title">Ready when you are</h2>
+          <p id="home-sub" class="muted small"></p>
+        </div>
+      </div>
+      <button id="continue-btn" class="btn primary big">Continue game</button>
+      <div class="quick">
+        <button class="tile" data-quick="1p"><svg><use href="#i-play"/></svg><span class="tile-title">Play the computer</span><span class="tile-sub">Six levels</span></button>
+        <button class="tile" data-quick="2p"><svg><use href="#i-plus"/></svg><span class="tile-title">Play a friend</span><span class="tile-sub">Same phone</span></button>
+      </div>
+      <h3 class="section-head">Your stats</h3>
+      <div class="stats">
+        <div class="stat"><span id="stat-played" class="stat-num">0</span><span class="stat-label">Games</span></div>
+        <div class="stat"><span id="stat-wins" class="stat-num">0</span><span class="stat-label">Wins</span></div>
+        <div class="stat"><span id="stat-draws" class="stat-num">0</span><span class="stat-label">Draws</span></div>
+        <div class="stat"><span id="stat-losses" class="stat-num">0</span><span class="stat-label">Losses</span></div>
+      </div>
+      <p id="stat-coach" class="muted small stat-note">Finish a game against the computer to see how often you find the coach's top moves.</p>
+      <h3 class="section-head">Learn</h3>
+      <button class="row-link" data-go="openings"><svg><use href="#i-learn"/></svg><span><strong>Openings</strong><span class="muted small">3,865 named lines to step through and play</span></span><svg class="chev"><use href="#i-chevron"/></svg></button>
+    </section>
+
     <!-- ================= PLAY ================= -->
-    <section id="play-view">
-      <div class="topline">
+    <section id="play-view" hidden>
+      <div class="play-top">
         <div id="status" class="status" aria-live="polite"></div>
         <p id="last-move" class="last-move" aria-live="polite"></p>
-        <p id="opening-name" class="opening-line">Starting position</p>
       </div>
 
-      <nav class="actions" aria-label="Game controls">
-        <button id="new-btn" class="btn">New game</button>
-        <button id="undo-btn" class="btn">Undo</button>
-      </nav>
+      <div id="engine-error" class="error" hidden>The computer opponent failed to load. Please close and reopen the app.</div>
 
-      <div id="engine-error" class="error" hidden>Stockfish failed to load. Check the lib/ folder, then reload.</div>
+      <div id="strip-top" class="strip">
+        <span id="player-top" class="player"></span>
+        <span id="captured-top" class="captured" aria-label="Pieces taken"></span>
+      </div>
 
       <div class="board-wrap">
         <div id="board" class="board"></div>
@@ -47,6 +109,7 @@
           <div id="result-icon" class="result-icon" aria-hidden="true"></div>
           <h3 id="result-title" class="sr-only"></h3>
           <p id="result-sub" class="result-reason"></p>
+          <p id="result-summary" class="result-summary" hidden></p>
           <div id="level-slider" class="slider" role="radiogroup" aria-label="Difficulty">
             <div class="track"></div>
             <div id="knob" class="knob"></div>
@@ -66,19 +129,20 @@
         <button id="result-open" class="result-open" aria-label="Show the result" hidden>🏁</button>
       </div>
 
-      <p id="threat-summary" class="legend"></p>
+      <div id="strip-bottom" class="strip">
+        <span id="player-bottom" class="player"></span>
+        <span id="captured-bottom" class="captured" aria-label="Pieces taken"></span>
+      </div>
 
       <div id="candidates" class="cards"></div>
       <p id="line-preview" class="line-preview"></p>
 
-      <details class="more">
-        <summary>Book moves and position notes</summary>
-        <p id="opening-plan" class="small muted"></p>
-        <p id="book-label" class="label" hidden>Book moves here (tap to play):</p>
-        <div id="book-next" class="chips"></div>
-        <h3>What's happening</h3>
-        <ul id="motifs" class="motifs"></ul>
-      </details>
+      <nav class="actions" aria-label="Game controls">
+        <button id="new-btn" class="act"><svg><use href="#i-plus"/></svg><span>New</span></button>
+        <button id="undo-btn" class="act"><svg><use href="#i-undo"/></svg><span>Undo</span></button>
+        <button id="hint-btn" class="act" hidden><svg><use href="#i-bulb"/></svg><span>Hint</span></button>
+        <button id="more-btn" class="act" aria-haspopup="dialog"><svg><use href="#i-more"/></svg><span>More</span></button>
+      </nav>
     </section>
 
     <!-- ================= OPENINGS ================= -->
@@ -123,62 +187,124 @@
         <button id="detail-load" class="btn primary wide">Play this line on the main board</button>
       </section>
     </section>
+
+    <!-- ================= SETTINGS ================= -->
+    <section id="settings-view" hidden>
+      <h3 class="section-head">Look and feel</h3>
+      <div class="group">
+        <div class="group-row">
+          <span>Theme</span>
+          <div class="seg" id="theme-seg">
+            <button class="seg-btn" data-theme-pick="system">Auto</button>
+            <button class="seg-btn" data-theme-pick="light">Light</button>
+            <button class="seg-btn" data-theme-pick="dark">Dark</button>
+          </div>
+        </div>
+        <label class="group-row"><span>Move sounds</span><input id="sound-on" class="switch" type="checkbox"></label>
+        <label class="group-row"><span>Vibration on moves</span><input id="haptics-on" class="switch" type="checkbox"></label>
+      </div>
+      <h3 class="section-head">Coach</h3>
+      <div class="group">
+        <label class="group-row"><span>Show the top 3 moves</span><input id="coach-on" class="switch" type="checkbox"></label>
+        <div id="hints-row" class="group-row">
+          <span>When</span>
+          <div class="seg">
+            <button class="seg-btn" data-hints-pick="always">Every move</button>
+            <button class="seg-btn" data-hints-pick="tap">On Hint</button>
+          </div>
+        </div>
+        <label class="group-row"><span>Show squares the opponent covers</span><input id="show-enemy" class="switch" type="checkbox"></label>
+        <label class="group-row"><span>Flip the board for Black (two players)</span><input id="flip-when-black" class="switch" type="checkbox"></label>
+      </div>
+      <div id="money-section" class="money" hidden>
+        <h3 class="section-head">Ads</h3>
+        <div class="group padded">
+          <p id="ads-removed" class="muted" hidden>Ads are removed. Thank you for supporting Chess Coach.</p>
+          <button id="remove-ads-btn" class="btn wide" hidden>Remove ads</button>
+          <button id="restore-btn" class="btn ghost wide" hidden>Restore purchases</button>
+          <button id="ad-privacy-btn" class="btn ghost wide" hidden>Ad privacy choices</button>
+          <p id="money-note" class="muted small" aria-live="polite"></p>
+        </div>
+      </div>
+      <p class="about muted small">Chess Coach by MOKE Apps. Works offline.</p>
+    </section>
   </main>
 
+  <div id="ad-slot" aria-hidden="true"></div>
+
   <nav class="tabbar" aria-label="Sections">
-    <button class="tab on" data-view="play">Play</button>
-    <button class="tab" data-view="openings">Openings</button>
+    <button class="tab" data-view="home"><svg><use href="#i-home"/></svg><span>Home</span></button>
+    <button class="tab" data-view="play"><svg><use href="#i-play"/></svg><span>Play</span></button>
+    <button class="tab" data-view="openings"><svg><use href="#i-learn"/></svg><span>Learn</span></button>
+    <button class="tab" data-view="settings"><svg><use href="#i-settings"/></svg><span>Settings</span></button>
   </nav>
 
-  <!-- ================= SETUP SHEET ================= -->
+  <!-- ================= NEW GAME SHEET ================= -->
   <div id="setup" class="modal" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+      <div class="grabber" aria-hidden="true"></div>
       <h2 id="setup-title">New game</h2>
-
-      <p class="field-label">Who are you playing?</p>
       <div class="big-choice">
         <button class="choice-btn" data-mode="1p">
-          <span class="choice-title">Stockfish</span>
-          <span class="choice-sub">The computer</span>
+          <span class="choice-title">The computer</span>
+          <span class="choice-sub">Six levels</span>
         </button>
         <button class="choice-btn" data-mode="2p">
           <span class="choice-title">A friend</span>
           <span class="choice-sub">Same phone</span>
         </button>
       </div>
-
-      <div id="side-row" class="setting">
-        <label class="field-label" for="side-select">You play</label>
-        <select id="side-select" class="select">
-          <option value="w">White</option>
-          <option value="b">Black</option>
-        </select>
-      </div>
-
-      <div id="level-row" class="setting">
-        <label class="field-label" for="level-select">Level</label>
-        <select id="level-select" class="select">
-          <option value="novice">Novice</option>
-          <option value="easy">Easy</option>
-          <option value="normal">Normal</option>
-          <option value="intermediate">Intermediate</option>
-          <option value="advanced">Advanced</option>
-          <option value="master">Chess Master</option>
-        </select>
-      </div>
-
-      <details class="more-options">
-        <summary>More options</summary>
-        <label class="check"><input id="coach-on" type="checkbox"> Show the top 3 moves</label>
-        <label class="check"><input id="show-enemy" type="checkbox"> Show squares the opponent covers</label>
-        <div id="flip-row" hidden>
-          <label class="check"><input id="flip-when-black" type="checkbox"> Flip the board when Black moves</label>
+      <div id="side-row">
+        <p class="field-label">You play</p>
+        <div class="seg">
+          <button class="seg-btn" data-side="w">White</button>
+          <button class="seg-btn" data-side="b">Black</button>
         </div>
-        <button id="flip-now" class="btn wide">Flip board now</button>
-      </details>
-
-      <button id="start-btn" class="btn primary wide">Start game</button>
+      </div>
+      <div id="level-row">
+        <p class="field-label">Level</p>
+        <div class="level-grid">
+          <button class="seg-btn" data-level-pick="novice">Novice</button>
+          <button class="seg-btn" data-level-pick="easy">Easy</button>
+          <button class="seg-btn" data-level-pick="normal">Normal</button>
+          <button class="seg-btn" data-level-pick="intermediate">Intermediate</button>
+          <button class="seg-btn" data-level-pick="advanced">Advanced</button>
+          <button class="seg-btn" data-level-pick="master">Master</button>
+        </div>
+      </div>
+      <button id="start-btn" class="btn primary wide big">Start game</button>
       <button class="link-back centre" data-close="setup">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ================= MORE MENU (small action sheet) ================= -->
+  <div id="more" class="modal" hidden>
+    <div class="sheet menu-sheet" role="dialog" aria-modal="true" aria-label="More">
+      <div class="grabber" aria-hidden="true"></div>
+      <label class="menu-item"><svg><use href="#i-music"/></svg><span>Music</span><input id="music-on" class="switch" type="checkbox"></label>
+      <button id="notes-item" class="menu-item"><svg><use href="#i-info"/></svg><span>Coach notes</span></button>
+      <button id="flip-btn" class="menu-item"><svg><use href="#i-flip"/></svg><span>Flip the board</span></button>
+      <button id="resign-btn" class="menu-item danger"><svg><use href="#i-flag"/></svg><span id="resign-label">Resign game</span></button>
+      <button class="menu-item cancel" data-close="more">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ================= COACH NOTES SHEET ================= -->
+  <div id="notes" class="modal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="notes-title">
+      <div class="grabber" aria-hidden="true"></div>
+      <h2 id="notes-title">Coach notes</h2>
+      <p id="threat-summary" class="legend"></p>
+      <div id="last-moves-full" class="notes-moves"></div>
+      <p id="line-full" class="line-preview"></p>
+      <h3>Opening</h3>
+      <p id="notes-opening" class="opening-name"></p>
+      <p id="opening-plan" class="small muted"></p>
+      <p id="book-label" class="label" hidden>Book moves here (tap to play):</p>
+      <div id="book-next" class="chips"></div>
+      <h3>What's happening</h3>
+      <ul id="motifs" class="motifs"></ul>
+      <button class="btn wide" data-close="notes">Done</button>
     </div>
   </div>
 

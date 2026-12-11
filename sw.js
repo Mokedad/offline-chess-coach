@@ -1,5 +1,5 @@
 // Offline cache for the chess coach. Bump CACHE when any shipped file changes.
-const CACHE = 'offline-chess-coach-v38';
+const CACHE = 'offline-chess-coach-v43';
 const ASSETS = [
   './',
   './index.html',
@@ -7,14 +7,21 @@ const ASSETS = [
   './css/style.css',
   './js/app.js',
   './js/engine.js',
+  './js/engine-core.js',
+  './js/engine-worker.js',
+  './js/monetization.js',
+  './js/monetization-config.js',
   './js/board.js',
+  './js/game-extras.js',
+  './js/sound.js',
+  './js/haptics.js',
+  './js/music.js',
+  './js/stats.js',
   './js/analysis.js',
   './js/openings.js',
   './js/opening-notes.js',
   './js/move-notes.js',
   './lib/chess.js',
-  './lib/stockfish.js',
-  './lib/stockfish.wasm',
   './data/openings.json',
   './assets/icons/icon.svg',
   './assets/icons/icon-192.png',
@@ -26,7 +33,10 @@ const ASSETS = [
 const PIECE_FILES = ['w', 'b'].flatMap((c) => ['P', 'R', 'N', 'B', 'Q', 'K'].map((t) => `./pieces/${c}${t}.png`));
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then((cache) => Promise.all(PIECE_FILES.map((url) => cache.add(url).catch(() => null)))).then(() => self.skipWaiting()));
+  // addAll resolves to nothing, so keep hold of the cache for the piece images.
+  event.waitUntil(caches.open(CACHE)
+    .then((cache) => cache.addAll(ASSETS).then(() => Promise.all(PIECE_FILES.map((url) => cache.add(url).catch(() => null)))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
