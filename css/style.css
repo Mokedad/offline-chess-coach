@@ -651,3 +651,25 @@ button:focus-visible, .switch:focus-visible { outline: 2px solid var(--accent); 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; transition-duration: 0.001s !important; }
 }
+
+/* ---------- Full-screen pass: fill the phone, no empty bands, each tab on one screen ---------- */
+/* Game: rows run the full width even when the board is height-limited (smaller iPhones),
+   and any spare height is shared out between the rows instead of one band above the buttons. */
+#play-view { justify-content: space-between; }
+#play-view .strip, #play-view .cards, #play-view .line-preview, #play-view .actions { width: 100%; }
+#play-view .actions { margin-top: 0; }
+/* Home: tighter rhythm so the whole page fits on one iPhone screen. */
+main:not(.fit) { padding: 10px 14px 12px; }
+.hero { padding: 10px; gap: 12px; }
+#continue-btn { margin: 10px 0 8px; }
+.tile { min-height: 78px; padding: 11px 12px; }
+.tile svg { margin-bottom: 4px; }
+.section-head { margin: 14px 2px 6px; }
+.stat { padding: 9px 4px; }
+.stat-note { margin-top: 6px; }
+.row-link { padding: 12px 14px; }
+/* Learn: the opening board leaves room for the stepper and the line's notes. */
+.detail-board-wrap { width: min(100%, max(220px, calc(100dvh - 500px))); margin: 8px auto; }
+/* Settings: a little less air between groups. */
+.group-row { min-height: 48px; }
+.about { margin: 16px 0 4px; }
