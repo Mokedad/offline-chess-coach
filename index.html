@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mk-intro="manual">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -14,6 +14,12 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Chess Coach by MOKE Apps">
+  <meta property="og:description" content="Play the computer and see the top 3 moves, threats and opening names after every move. Works offline.">
+  <meta property="og:image" content="assets/icons/apple-touch-icon.png">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="css/moke-kit.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -41,17 +47,8 @@
     </defs>
   </svg>
 
-  <!-- ================= STUDIO INTRO (MOKE Apps) ================= -->
-  <div id="intro" class="intro" role="img" aria-label="MOKE Apps">
-    <div class="intro-mark">
-      <svg class="intro-star" viewBox="0 0 120 40" aria-hidden="true">
-        <defs><linearGradient id="trail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#111" stop-opacity="0"/><stop offset="1" stop-color="#111" stop-opacity="0.55"/></linearGradient></defs>
-        <path d="M4 30 L98 12" stroke="url(#trail)" stroke-width="2" stroke-linecap="round"/>
-        <path d="M104 4l2.3 5.7L112 12l-5.7 2.3L104 20l-2.3-5.7L96 12l5.7-2.3Z" fill="#111"/>
-      </svg>
-      <p class="intro-word">MOKE <span>Apps</span></p>
-    </div>
-  </div>
+  <!-- MOKE Apps intro: made by js/moke-kit.js (plays in full, no skip) -->
+  <script src="js/moke-kit.js"></script>
 
   <header class="topbar">
     <div class="title-wrap">

@@ -35,7 +35,6 @@ const defaults = {
   hints: 'always', sound: true, haptics: true, theme: 'system', music: true,
 };
 const VIEW_TITLES = { home: 'Chess Coach', play: 'Chess Coach', openings: 'Openings', settings: 'Settings' };
-const INTRO_MS = 1600; // the MOKE Apps intro stays at least this long, and doubles as the loading screen
 
 const state = {
   settings: { ...defaults },
@@ -1168,23 +1167,12 @@ function startEngine() {
   }
 }
 
-/** The MOKE Apps intro: shown while the app loads, for at least INTRO_MS, then it fades out. Tap skips it. */
+/** The MOKE Apps intro (js/moke-kit.js): pause, star, star lights up, fades into the app.
+ *  It plays in full with no skip, waits for loading (max 6 s), then the app settles in underneath. */
 function runIntro(loaded) {
-  const intro = $('intro');
-  if (!intro) return;
-  let gone = false;
-  const hide = () => {
-    if (gone) return;
-    gone = true;
-    introGone = true;
-    if (music) music.allow(); // the music starts on the next tap
-    intro.classList.add('out');
-    setTimeout(() => intro.remove(), 500);
-  };
-  intro.addEventListener('click', hide);
-  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  // Never hold the app for more than four seconds, even if loading is slow.
-  Promise.race([Promise.all([wait(INTRO_MS), loaded.catch(() => null)]), wait(4000)]).then(hide);
+  const done = () => { introGone = true; if (music) music.allow(); }; // the music starts on the next tap
+  if (!window.MokeKit) { done(); return; }
+  window.MokeKit.intro({ ready: loaded }).then(done);
 }
 
 async function init() {
