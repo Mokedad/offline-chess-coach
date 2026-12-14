@@ -7,7 +7,7 @@ import { notesFor } from './opening-notes.js';
 import { describeMove } from './move-notes.js';
 import { MONETIZATION } from './monetization-config.js';
 import { createMonetization, whenDeviceReady } from './monetization.js';
-import { capturedPieces, recordCoachMove, coachSummary } from './game-extras.js';
+import { capturedPieces, recordCoachMove } from './game-extras.js';
 import { createSounds } from './sound.js';
 import { createHaptics } from './haptics.js';
 import { createMusic } from './music.js';
@@ -49,7 +49,7 @@ const state = {
   candidates: [],
   candidateIdx: null,
   thinking: false,
-  resultDismissed: false,
+  nextOffered: false, // the next-game sheet has already come up for this finished game
   token: 0,
   pendingPromotion: null,
   openings: [],
@@ -164,6 +164,7 @@ function newGame() {
   state.game = new Chess();
   state.resigned = null;
   state.recorded = false;
+  cancelNextGame();
   state.coachRecords = [];
   state.lastMove = null;
   state.lastInfo = null;
@@ -193,7 +194,11 @@ function refresh() {
 
   if (gameOver()) recordResult();
   render();
-  if (gameOver()) return;
+  if (gameOver()) {
+    // Let the last move finish its slide before the next-game sheet comes up.
+    offerNextGame(2300);
+    return;
+  }
 
   if (settings.mode === '1p' && game.turn() !== humanColor()) {
     playEngineMove(token);
@@ -376,6 +381,7 @@ function handleSquareTap(sq) {
 }
 
 function undo() {
+  cancelNextGame();
   if (state.thinking) {
     state.token++;
     engine.cancelAll();
@@ -449,20 +455,6 @@ function render() {
   renderCaptured();
   renderActions();
   $('undo-btn').disabled = (game.history().length === 0 && !state.resigned) || state.thinking;
-  const over = gameOver();
-  if (!over) state.resultDismissed = false;
-  $('game-over').hidden = !over || state.resultDismissed;
-  $('result-open').hidden = !over || !state.resultDismissed;
-  if (over) {
-    const result = resultText(game);
-    $('result-title').textContent = result.title;
-    $('result-sub').textContent = result.sub;
-    $('result-icon').textContent = resultSymbol(game);
-    const summary = coachSummary(state.coachRecords, game.history().length);
-    $('result-summary').textContent = summary;
-    $('result-summary').hidden = !summary;
-  }
-  renderLevelBar();
   if (state.view === 'home') renderHome();
 }
 
@@ -498,13 +490,15 @@ function renderLastMove() {
 }
 
 /** Win or draw text for a finished game. */
-// Game-app style result symbol: trophy for a win, flag for a loss, handshake for a draw.
-function resultSymbol(game) {
-  if (state.resigned) return state.settings.mode === '2p' ? '🏆' : '🏳️';
-  if (!game.isCheckmate()) return '🤝';
-  const winner = game.turn() === 'w' ? 'b' : 'w';
-  if (state.settings.mode === '2p') return '🏆';
-  return winner === humanColor() ? '🏆' : '🏳️';
+/** The result in one short line, for the status and the next-game sheet. */
+function resultLine(game) {
+  if (state.resigned) {
+    const r = resultText(game);
+    return `${r.sub}. ${r.title}.`;
+  }
+  if (game.isCheckmate()) return `Checkmate. ${game.turn() === 'w' ? 'Black' : 'White'} wins.`;
+  if (game.isStalemate()) return 'Stalemate. Draw.';
+  return 'Draw.';
 }
 
 function resultText(game) {
@@ -522,32 +516,6 @@ function resultText(game) {
   return { title: 'Draw', sub: 'Fifty moves without a capture or pawn move' };
 }
 
-const LEVEL_ORDER = ['novice', 'easy', 'normal', 'intermediate', 'advanced', 'master'];
-
-/** Position the knob on the chosen level and label it. */
-function renderLevelBar() {
-  const index = LEVEL_ORDER.indexOf(state.settings.level);
-  $('knob').style.left = `${index * 20}%`;
-  $('slider-current').textContent = LEVELS[state.settings.level].label;
-  document.querySelectorAll('#level-slider .tick').forEach((t) => {
-    t.classList.toggle('on', t.dataset.level === state.settings.level);
-  });
-}
-
-function setLevel(level) {
-  if (!LEVELS[level] || level === state.settings.level) return;
-  state.settings.level = level;
-  save();
-  renderLevelBar();
-  renderStatus(analyseThreats(pieceMap(state.game), humanColor()));
-}
-
-function bindLevelBar() {
-  document.querySelectorAll('#level-slider .tick').forEach((t) => {
-    t.addEventListener('click', () => setLevel(t.dataset.level));
-  });
-}
-
 function findKing(pieces, color) {
   for (const [sq, p] of pieces) if (p.type === 'k' && p.color === color) return sq;
   return null;
@@ -557,14 +525,8 @@ function renderStatus(coach) {
   const { game, settings } = state;
   const side = game.turn() === 'w' ? 'White' : 'Black';
   let text;
-  if (state.resigned) {
-    text = `${resultText(game).sub}. ${resultText(game).title}.`;
-  } else if (game.isCheckmate()) {
-    text = `Checkmate. ${game.turn() === 'w' ? 'Black' : 'White'} wins.`;
-  } else if (game.isStalemate()) {
-    text = 'Stalemate. Draw.';
-  } else if (game.isDraw()) {
-    text = 'Draw.';
+  if (gameOver()) {
+    text = resultLine(game);
   } else {
     text = `${side} to move`;
     if (game.isCheck()) text += ' · Check!';
@@ -772,13 +734,13 @@ function resign() {
   if (engine) engine.cancelAll();
   state.token++;
   state.thinking = false;
-  state.resultDismissed = false;
   clearSelection();
   sounds.play('end');
   if (haptics) haptics.tap('heavy');
   recordResult();
   save();
   render();
+  offerNextGame(700);
 }
 
 function playMoveSound(move) {
@@ -796,6 +758,11 @@ function playMoveSound(move) {
 /** The New game sheet: who you play, which side, and the computer's level. */
 function syncSetupControls() {
   const s = state.settings;
+  const over = gameOver();
+  document.querySelectorAll('[data-result-line]').forEach((el) => {
+    el.hidden = !over;
+    el.textContent = over ? resultLine(state.game) : '';
+  });
   document.querySelectorAll('[data-level-label]').forEach((el) => { el.textContent = LEVELS[s.level].label; });
   document.querySelectorAll('[data-level-start]').forEach((b) => b.classList.toggle('on', b.dataset.levelStart === s.level));
   const chip = $('side-chip');
@@ -823,6 +790,30 @@ function applyTheme() {
   const root = document.documentElement;
   root.classList.toggle('theme-dark', state.settings.theme === 'dark');
   root.classList.toggle('theme-light', state.settings.theme === 'light');
+}
+
+/**
+ * When a game ends, the sheet for the next game comes up by itself: the result in one line on top,
+ * and the last level and side already picked, so one tap starts the next game.
+ * Against the computer it is the level list; after a game with a friend it is the New game sheet.
+ */
+let nextTimer = null;
+function offerNextGame(delay) {
+  if (state.nextOffered || !gameOver()) return;
+  state.nextOffered = true;
+  clearTimeout(nextTimer);
+  nextTimer = setTimeout(() => {
+    nextTimer = null;
+    if (!gameOver() || state.view !== 'play') return;
+    if (state.settings.mode === '1p') openLevels();
+    else openSetup();
+  }, delay);
+}
+
+function cancelNextGame() {
+  clearTimeout(nextTimer);
+  nextTimer = null;
+  state.nextOffered = false;
 }
 
 function openSetup(mode) {
@@ -1190,10 +1181,6 @@ function bindPlay() {
     if (music) music.setEnabled(state.settings.music);
   });
   $('notes-item').addEventListener('click', () => { closeModal('more'); openModal('notes'); });
-  $('again-btn').addEventListener('click', () => startNewGame());
-  $('result-close').addEventListener('click', () => { state.resultDismissed = true; render(); });
-  $('result-open').addEventListener('click', () => { state.resultDismissed = false; render(); });
-  $('menu-btn').addEventListener('click', () => openSetup());
   $('undo-btn').addEventListener('click', undo);
   $('hint-btn').addEventListener('click', showHint);
   $('resign-btn').addEventListener('click', resign);
@@ -1278,7 +1265,6 @@ async function init() {
   bindSheetGestures();
   bindSettings();
   bindHome();
-  bindLevelBar();
   bindOpenings();
   money = createMonetization(MONETIZATION, renderMoney);
   bindMoney();
@@ -1290,6 +1276,8 @@ async function init() {
     state.game = gameFromHistory(saved.history || []);
     state.resigned = saved.resigned === 'w' || saved.resigned === 'b' ? saved.resigned : null;
     state.recorded = Boolean(saved.recorded);
+    // A finished game that comes back after a reload doesn't pop the sheet up again.
+    state.nextOffered = state.game.isGameOver() || Boolean(state.resigned);
     state.lastMove = state.game.history({ verbose: true }).slice(-1).map((m) => ({ from: m.from, to: m.to }))[0] || null;
   }
 
