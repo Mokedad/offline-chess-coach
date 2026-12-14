@@ -1,10 +1,13 @@
 // Offline cache for the chess coach. Bump CACHE when any shipped file changes.
-const CACHE = 'offline-chess-coach-v44';
+const CACHE = 'offline-chess-coach-v48';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './css/moke-kit.css',
   './css/style.css',
+  './js/moke-kit.js',
+  './js/moke-icons.js',
   './js/app.js',
   './js/engine.js',
   './js/engine-core.js',

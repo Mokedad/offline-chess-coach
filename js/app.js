@@ -7,7 +7,7 @@ import { notesFor } from './opening-notes.js';
 import { describeMove } from './move-notes.js';
 import { MONETIZATION } from './monetization-config.js';
 import { createMonetization, whenDeviceReady } from './monetization.js';
-import { capturedPieces, recordCoachMove, coachSummary } from './game-extras.js';
+import { capturedPieces, recordCoachMove } from './game-extras.js';
 import { createSounds } from './sound.js';
 import { createHaptics } from './haptics.js';
 import { createMusic } from './music.js';
@@ -35,7 +35,6 @@ const defaults = {
   hints: 'always', sound: true, haptics: true, theme: 'system', music: true,
 };
 const VIEW_TITLES = { home: 'Chess Coach', play: 'Chess Coach', openings: 'Openings', settings: 'Settings' };
-const INTRO_MS = 1600; // the MOKE Apps intro stays at least this long, and doubles as the loading screen
 
 const state = {
   settings: { ...defaults },
@@ -50,7 +49,7 @@ const state = {
   candidates: [],
   candidateIdx: null,
   thinking: false,
-  resultDismissed: false,
+  nextOffered: false, // the next-game sheet has already come up for this finished game
   token: 0,
   pendingPromotion: null,
   openings: [],
@@ -165,6 +164,7 @@ function newGame() {
   state.game = new Chess();
   state.resigned = null;
   state.recorded = false;
+  cancelNextGame();
   state.coachRecords = [];
   state.lastMove = null;
   state.lastInfo = null;
@@ -194,7 +194,11 @@ function refresh() {
 
   if (gameOver()) recordResult();
   render();
-  if (gameOver()) return;
+  if (gameOver()) {
+    // Let the last move finish its slide before the next-game sheet comes up.
+    offerNextGame(2300);
+    return;
+  }
 
   if (settings.mode === '1p' && game.turn() !== humanColor()) {
     playEngineMove(token);
@@ -377,6 +381,7 @@ function handleSquareTap(sq) {
 }
 
 function undo() {
+  cancelNextGame();
   if (state.thinking) {
     state.token++;
     engine.cancelAll();
@@ -450,20 +455,6 @@ function render() {
   renderCaptured();
   renderActions();
   $('undo-btn').disabled = (game.history().length === 0 && !state.resigned) || state.thinking;
-  const over = gameOver();
-  if (!over) state.resultDismissed = false;
-  $('game-over').hidden = !over || state.resultDismissed;
-  $('result-open').hidden = !over || !state.resultDismissed;
-  if (over) {
-    const result = resultText(game);
-    $('result-title').textContent = result.title;
-    $('result-sub').textContent = result.sub;
-    $('result-icon').textContent = resultSymbol(game);
-    const summary = coachSummary(state.coachRecords, game.history().length);
-    $('result-summary').textContent = summary;
-    $('result-summary').hidden = !summary;
-  }
-  renderLevelBar();
   if (state.view === 'home') renderHome();
 }
 
@@ -499,13 +490,15 @@ function renderLastMove() {
 }
 
 /** Win or draw text for a finished game. */
-// Game-app style result symbol: trophy for a win, flag for a loss, handshake for a draw.
-function resultSymbol(game) {
-  if (state.resigned) return state.settings.mode === '2p' ? '🏆' : '🏳️';
-  if (!game.isCheckmate()) return '🤝';
-  const winner = game.turn() === 'w' ? 'b' : 'w';
-  if (state.settings.mode === '2p') return '🏆';
-  return winner === humanColor() ? '🏆' : '🏳️';
+/** The result in one short line, for the status and the next-game sheet. */
+function resultLine(game) {
+  if (state.resigned) {
+    const r = resultText(game);
+    return `${r.sub}. ${r.title}.`;
+  }
+  if (game.isCheckmate()) return `Checkmate. ${game.turn() === 'w' ? 'Black' : 'White'} wins.`;
+  if (game.isStalemate()) return 'Stalemate. Draw.';
+  return 'Draw.';
 }
 
 function resultText(game) {
@@ -523,32 +516,6 @@ function resultText(game) {
   return { title: 'Draw', sub: 'Fifty moves without a capture or pawn move' };
 }
 
-const LEVEL_ORDER = ['novice', 'easy', 'normal', 'intermediate', 'advanced', 'master'];
-
-/** Position the knob on the chosen level and label it. */
-function renderLevelBar() {
-  const index = LEVEL_ORDER.indexOf(state.settings.level);
-  $('knob').style.left = `${index * 20}%`;
-  $('slider-current').textContent = LEVELS[state.settings.level].label;
-  document.querySelectorAll('#level-slider .tick').forEach((t) => {
-    t.classList.toggle('on', t.dataset.level === state.settings.level);
-  });
-}
-
-function setLevel(level) {
-  if (!LEVELS[level] || level === state.settings.level) return;
-  state.settings.level = level;
-  save();
-  renderLevelBar();
-  renderStatus(analyseThreats(pieceMap(state.game), humanColor()));
-}
-
-function bindLevelBar() {
-  document.querySelectorAll('#level-slider .tick').forEach((t) => {
-    t.addEventListener('click', () => setLevel(t.dataset.level));
-  });
-}
-
 function findKing(pieces, color) {
   for (const [sq, p] of pieces) if (p.type === 'k' && p.color === color) return sq;
   return null;
@@ -558,14 +525,8 @@ function renderStatus(coach) {
   const { game, settings } = state;
   const side = game.turn() === 'w' ? 'White' : 'Black';
   let text;
-  if (state.resigned) {
-    text = `${resultText(game).sub}. ${resultText(game).title}.`;
-  } else if (game.isCheckmate()) {
-    text = `Checkmate. ${game.turn() === 'w' ? 'Black' : 'White'} wins.`;
-  } else if (game.isStalemate()) {
-    text = 'Stalemate. Draw.';
-  } else if (game.isDraw()) {
-    text = 'Draw.';
+  if (gameOver()) {
+    text = resultLine(game);
   } else {
     text = `${side} to move`;
     if (game.isCheck()) text += ' · Check!';
@@ -773,13 +734,13 @@ function resign() {
   if (engine) engine.cancelAll();
   state.token++;
   state.thinking = false;
-  state.resultDismissed = false;
   clearSelection();
   sounds.play('end');
   if (haptics) haptics.tap('heavy');
   recordResult();
   save();
   render();
+  offerNextGame(700);
 }
 
 function playMoveSound(move) {
@@ -797,11 +758,20 @@ function playMoveSound(move) {
 /** The New game sheet: who you play, which side, and the computer's level. */
 function syncSetupControls() {
   const s = state.settings;
-  document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === s.mode));
-  document.querySelectorAll('[data-side]').forEach((b) => b.classList.toggle('on', b.dataset.side === s.humanColor));
-  document.querySelectorAll('[data-level-pick]').forEach((b) => b.classList.toggle('on', b.dataset.levelPick === s.level));
-  $('side-row').hidden = s.mode !== '1p';
-  $('level-row').hidden = s.mode !== '1p';
+  const over = gameOver();
+  document.querySelectorAll('[data-result-line]').forEach((el) => {
+    el.hidden = !over;
+    el.textContent = over ? resultLine(state.game) : '';
+  });
+  document.querySelectorAll('[data-level-label]').forEach((el) => { el.textContent = LEVELS[s.level].label; });
+  document.querySelectorAll('[data-level-start]').forEach((b) => b.classList.toggle('on', b.dataset.levelStart === s.level));
+  const chip = $('side-chip');
+  if (chip) {
+    const white = s.humanColor !== 'b';
+    chip.querySelector('img').src = white ? 'pieces/wK.png' : 'pieces/bK.png';
+    chip.querySelector('span').textContent = white ? 'White' : 'Black';
+    chip.setAttribute('aria-label', white ? 'You play White' : 'You play Black');
+  }
 }
 
 /** The Settings tab: every switch saves and takes effect straight away. */
@@ -822,29 +792,120 @@ function applyTheme() {
   root.classList.toggle('theme-light', state.settings.theme === 'light');
 }
 
+/**
+ * When a game ends, the sheet for the next game comes up by itself: the result in one line on top,
+ * and the last level and side already picked, so one tap starts the next game.
+ * Against the computer it is the level list; after a game with a friend it is the New game sheet.
+ */
+let nextTimer = null;
+function offerNextGame(delay) {
+  if (state.nextOffered || !gameOver()) return;
+  state.nextOffered = true;
+  clearTimeout(nextTimer);
+  nextTimer = setTimeout(() => {
+    nextTimer = null;
+    if (!gameOver() || state.view !== 'play') return;
+    if (state.settings.mode === '1p') openLevels();
+    else openSetup();
+  }, delay);
+}
+
+function cancelNextGame() {
+  clearTimeout(nextTimer);
+  nextTimer = null;
+  state.nextOffered = false;
+}
+
 function openSetup(mode) {
   if (mode) state.settings.mode = mode;
   syncSetupControls();
   openModal('setup');
 }
 
+/** Start a game straight away: no Start button. */
+function startGameNow(mode) {
+  state.settings.mode = mode;
+  closeModal('setup');
+  closeModal('levels');
+  showView('play');
+  startNewGame();
+}
+
+/** The computer's small level menu; tapping a level starts the game. */
+function openLevels() {
+  syncSetupControls();
+  closeModal('setup');
+  openModal('levels');
+}
+
 function bindSetup() {
-  const pick = (selector, apply) => document.querySelectorAll(selector).forEach((b) => b.addEventListener('click', () => {
-    apply(b);
-    syncSetupControls();
+  document.querySelectorAll('[data-start]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.start === '1p') openLevels();
+    else startGameNow('2p');
   }));
-  pick('[data-mode]', (b) => { state.settings.mode = b.dataset.mode; });
-  pick('[data-side]', (b) => { state.settings.humanColor = b.dataset.side; });
-  pick('[data-level-pick]', (b) => { state.settings.level = b.dataset.levelPick; });
-  $('start-btn').addEventListener('click', () => {
-    closeModal('setup');
-    showView('play');
-    startNewGame();
+  document.querySelectorAll('[data-level-start]').forEach((b) => b.addEventListener('click', () => {
+    state.settings.level = b.dataset.levelStart;
+    startGameNow('1p');
+  }));
+  $('side-chip').addEventListener('click', () => {
+    state.settings.humanColor = state.settings.humanColor === 'b' ? 'w' : 'b';
+    save();
+    syncSetupControls();
   });
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeModal(b.dataset.close)));
   // Tapping the dimmed area outside a sheet closes it (not the promotion choice, which needs an answer).
-  for (const id of ['setup', 'notes', 'more']) {
+  for (const id of ['setup', 'notes', 'more', 'levels']) {
     $(id).addEventListener('click', (e) => { if (e.target === $(id)) closeModal(id); });
+  }
+}
+
+/**
+ * Sheets follow the finger: drag one down and let go to close it.
+ * Touch events (not pointer events), so iPhone Safari lets the sheet take the drag instead of scrolling.
+ */
+function bindSheetGestures() {
+  for (const id of ['setup', 'levels', 'notes', 'more']) {
+    const modal = $(id);
+    const sheet = modal && modal.querySelector('.sheet');
+    if (!sheet) continue;
+    let g = null;
+    let draggedAt = 0;
+    const settle = () => { sheet.style.transition = 'transform 0.2s ease'; sheet.style.transform = ''; };
+    const begin = (x, y) => { g = { x0: x, y0: y, dy: 0, axis: null, t0: Date.now(), top: sheet.scrollTop <= 0 }; };
+    const follow = (x, y, e) => {
+      if (!g) return;
+      const dx = x - g.x0;
+      g.dy = y - g.y0;
+      if (!g.axis && Math.hypot(dx, g.dy) > 10) g.axis = Math.abs(dx) > Math.abs(g.dy) ? 'x' : 'y';
+      if (g.axis === 'y' && g.dy > 0 && g.top) {
+        if (e.cancelable) e.preventDefault();
+        sheet.style.transition = 'none';
+        sheet.style.transform = `translateY(${g.dy}px)`;
+      }
+    };
+    const finish = () => {
+      if (!g) return;
+      const { dy, axis, t0, top } = g;
+      g = null;
+      if (axis) draggedAt = Date.now();
+      if (axis === 'y' && top && (dy > 90 || (Date.now() - t0 < 300 && dy > 40))) {
+        sheet.style.transition = 'transform 0.18s ease-in';
+        sheet.style.transform = 'translateY(100%)';
+        setTimeout(() => { closeModal(id); sheet.style.transition = ''; sheet.style.transform = ''; }, 180);
+        return;
+      }
+      settle();
+    };
+    sheet.addEventListener('touchstart', (e) => { if (e.touches.length === 1) begin(e.touches[0].clientX, e.touches[0].clientY); else g = null; }, { passive: true });
+    sheet.addEventListener('touchmove', (e) => { if (e.touches.length === 1) follow(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
+    sheet.addEventListener('touchend', finish);
+    sheet.addEventListener('touchcancel', () => { g = null; settle(); });
+    // The same with a mouse, on a computer.
+    sheet.addEventListener('mousedown', (e) => begin(e.clientX, e.clientY));
+    window.addEventListener('mousemove', (e) => { if (g) follow(e.clientX, e.clientY, e); });
+    window.addEventListener('mouseup', () => { if (g) finish(); });
+    // A drag that ends on a button is not also a tap on it.
+    sheet.addEventListener('click', (e) => { if (Date.now() - draggedAt < 350) { e.preventDefault(); e.stopPropagation(); } }, true);
   }
 }
 
@@ -926,7 +987,11 @@ function renderHome() {
 
 function bindHome() {
   $('continue-btn').addEventListener('click', () => showView('play'));
-  document.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => openSetup(b.dataset.quick)));
+  // Play the computer opens the level menu; Play a friend starts straight away.
+  document.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.quick === '1p') openLevels();
+    else startGameNow('2p');
+  }));
   document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
 }
 
@@ -1116,10 +1181,6 @@ function bindPlay() {
     if (music) music.setEnabled(state.settings.music);
   });
   $('notes-item').addEventListener('click', () => { closeModal('more'); openModal('notes'); });
-  $('again-btn').addEventListener('click', () => startNewGame());
-  $('result-close').addEventListener('click', () => { state.resultDismissed = true; render(); });
-  $('result-open').addEventListener('click', () => { state.resultDismissed = false; render(); });
-  $('menu-btn').addEventListener('click', () => openSetup());
   $('undo-btn').addEventListener('click', undo);
   $('hint-btn').addEventListener('click', showHint);
   $('resign-btn').addEventListener('click', resign);
@@ -1164,23 +1225,34 @@ function startEngine() {
   }
 }
 
-/** The MOKE Apps intro: shown while the app loads, for at least INTRO_MS, then it fades out. Tap skips it. */
+/** The MOKE Apps intro (js/moke-kit.js): pause, star, star lights up, fades into the app.
+ *  It plays in full with no skip, waits for loading (max 6 s), then the app settles in underneath. */
 function runIntro(loaded) {
-  const intro = $('intro');
-  if (!intro) return;
-  let gone = false;
-  const hide = () => {
-    if (gone) return;
-    gone = true;
-    introGone = true;
-    if (music) music.allow(); // the music starts on the next tap
-    intro.classList.add('out');
-    setTimeout(() => intro.remove(), 500);
+  const done = () => { introGone = true; if (music) music.allow(); showPlayTitle(); }; // the music starts on the next tap
+  if (!window.MokeKit) { done(); return; }
+  window.MokeKit.intro({ ready: loaded }).then(done);
+}
+
+/** The title screen under the intro: one tap (or Enter) starts the app. Taps during the intro's fade do nothing. */
+function showPlayTitle() {
+  const title = $('playtitle');
+  if (!title) return;
+  title.classList.add('on');
+  const ready = Date.now() + 450;
+  let started = false;
+  const play = (e) => {
+    if (started || Date.now() < ready) return;
+    started = true;
+    if (e) e.preventDefault();
+    title.classList.add('out'); // stops catching touches at once
+    setTimeout(() => title.remove(), 500);
   };
-  intro.addEventListener('click', hide);
-  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  // Never hold the app for more than four seconds, even if loading is slow.
-  Promise.race([Promise.all([wait(INTRO_MS), loaded.catch(() => null)]), wait(4000)]).then(hide);
+  title.addEventListener('click', play);
+  document.addEventListener('keydown', function onKey(e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    play(e);
+    if (started) document.removeEventListener('keydown', onKey);
+  });
 }
 
 async function init() {
@@ -1190,9 +1262,9 @@ async function init() {
   runIntro(new Promise((resolve) => { markLoaded = resolve; }));
   bindPlay();
   bindSetup();
+  bindSheetGestures();
   bindSettings();
   bindHome();
-  bindLevelBar();
   bindOpenings();
   money = createMonetization(MONETIZATION, renderMoney);
   bindMoney();
@@ -1204,6 +1276,8 @@ async function init() {
     state.game = gameFromHistory(saved.history || []);
     state.resigned = saved.resigned === 'w' || saved.resigned === 'b' ? saved.resigned : null;
     state.recorded = Boolean(saved.recorded);
+    // A finished game that comes back after a reload doesn't pop the sheet up again.
+    state.nextOffered = state.game.isGameOver() || Boolean(state.resigned);
     state.lastMove = state.game.history({ verbose: true }).slice(-1).map((m) => ({ from: m.from, to: m.to }))[0] || null;
   }
 
