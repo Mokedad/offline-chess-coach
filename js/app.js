@@ -31,7 +31,7 @@ const FILES = 'abcdefgh';
 const $ = (id) => document.getElementById(id);
 // hints: 'always' shows the top 3 moves every turn; 'tap' keeps them hidden until you tap Hint.
 const defaults = {
-  mode: '1p', humanColor: 'w', level: 'normal', flipWhenBlack: true, showEnemy: false, coach: true,
+  mode: '1p', humanColor: 'w', level: 'normal', showEnemy: false, coach: true,
   hints: 'always', sound: true, haptics: true, theme: 'system', music: true,
 };
 const VIEW_TITLES = { home: 'Chess Coach', play: 'Chess Coach', openings: 'Openings', settings: 'Settings' };
@@ -188,11 +188,9 @@ function refresh() {
   state.hintShown = false;
   state.resignArmed = false;
 
-  if (settings.mode === '2p') {
-    if (settings.flipWhenBlack) state.flipped = game.turn() === 'b';
-  } else {
-    state.flipped = humanColor() === 'b';
-  }
+  // The board never turns during a game. Against the computer your side sits at the bottom;
+  // two players sit face to face, White at the bottom and Black at the top.
+  state.flipped = settings.mode !== '2p' && humanColor() === 'b';
 
   if (gameOver()) recordResult();
   render();
@@ -428,6 +426,7 @@ function render() {
     animate,
     pieces,
     flipped: state.flipped,
+    faceToFace: settings.mode === '2p',
     selected: state.selected,
     targets: state.targets,
     riskyTargets: state.riskyTargets,
@@ -684,6 +683,8 @@ function renderMotifs(pieces) {
 function renderPromotion() {
   const modal = $('promotion');
   modal.hidden = !state.pendingPromotion;
+  // In a two-player game Black sits at the top, so Black's choice turns to face them.
+  modal.classList.toggle('face-to-face', state.settings.mode === '2p' && state.game.turn() === 'b');
   const colourClass = state.game.turn() === 'w' ? 'white' : 'black';
   for (const btn of modal.querySelectorAll('[data-promote]')) {
     const svg = btn.querySelector('svg');
@@ -694,6 +695,8 @@ function renderPromotion() {
 
 /** Captured pieces and the material lead, in the strips above and below the board. */
 function renderCaptured() {
+  // Two players sit face to face: the top player's name and captures turn to face them.
+  $('play-view').classList.toggle('face-to-face', state.settings.mode === '2p');
   const cap = capturedPieces(state.game.history({ verbose: true }));
   // The strip below the board belongs to the side at the bottom.
   const bottom = state.flipped ? 'b' : 'w';
@@ -810,7 +813,6 @@ function syncSettings() {
   $('haptics-on').checked = s.haptics;
   $('coach-on').checked = s.coach;
   $('show-enemy').checked = s.showEnemy;
-  $('flip-when-black').checked = s.flipWhenBlack;
   $('hints-row').hidden = !s.coach;
 }
 
@@ -865,7 +867,6 @@ function bindSettings() {
     haptics.tap('light');
   }));
   $('show-enemy').addEventListener('change', changed(() => { state.settings.showEnemy = $('show-enemy').checked; }));
-  $('flip-when-black').addEventListener('change', changed(() => { state.settings.flipWhenBlack = $('flip-when-black').checked; }));
   // Turning the coach on asks the engine for this position's top moves.
   $('coach-on').addEventListener('change', () => {
     state.settings.coach = $('coach-on').checked;
@@ -1122,11 +1123,6 @@ function bindPlay() {
   $('undo-btn').addEventListener('click', undo);
   $('hint-btn').addEventListener('click', showHint);
   $('resign-btn').addEventListener('click', resign);
-  $('flip-btn').addEventListener('click', () => {
-    state.flipped = !state.flipped;
-    closeModal('more');
-    render();
-  });
   $('candidates').addEventListener('click', (e) => {
     const card = e.target.closest('[data-candidate]');
     if (card) handleCandidateTap(Number(card.dataset.candidate));

@@ -11,8 +11,8 @@ name of the opening and pawn structure from the chess books. Installable on a ph
   wins, draws and losses against the computer (kept on the phone only).
 - **Play**: a full-width board sized to fit the phone with no page scrolling, player strips, three compact
   coach cards, and icon buttons for New, Undo and Hint. **More** opens a small menu with Coach notes
-  (threats, both last moves with notes, the best line, the opening and its book moves, pawn structures),
-  Flip the board and Resign game, plus a **Music** switch.
+  (threats, both last moves with notes, the best line, the opening and its book moves, pawn structures)
+  and Resign game, plus a **Music** switch.
 - **Background music**: a calm loop written for this app and played with Web Audio (no audio files). It
   stays quiet under the move sounds, starts on the first tap after the intro (iPhone Safari needs a tap),
   pauses when the app is in the background, and the Music switch in More is remembered.
@@ -21,7 +21,8 @@ name of the opening and pawn structure from the chess books. Installable on a ph
   touch targets, and taps, sounds and press states that work in iPhone Safari. If a browser cannot start
   the engine's Web Worker, the computer still plays, searching on the page for up to a second a move.
 - **1 Player** vs the built-in coach engine (`js/engine-core.js`, runs in a Web Worker) or **2 Players** pass-and-play.
-- Side selection; the board flips so your side is at the bottom.
+- Side selection; your side sits at the bottom, and the board never turns during a game.
+- Two players on one phone sit face to face: White at the bottom, Black at the top, with Black's pieces, name and promotion choice turned to face the top player.
 - Six levels: Novice, Easy, Normal, Intermediate, Advanced, Chess Master.
 - **Top 3 moves** (MultiPV 3): green #1, teal #2, gold #3 arrows plus cards showing SAN and eval.
   Tap a card or arrow once to select it, again to play it.
@@ -33,7 +34,7 @@ name of the opening and pawn structure from the chess books. Installable on a ph
   castling, open and half-open files.
 - **Openings tab** (replaces puzzles): opening techniques, a searchable list of 3,865 named
   lines, plans and watch-outs for the main opening families, and "Load on board and play".
-- New, Undo, Flip, and Coach on/off. Games resume after reloading (saved in the browser).
+- New, Undo, and Coach on/off. Games resume after reloading (saved in the browser).
 - **Hints on request**: show the top 3 moves every turn, or only when you tap **Hint** (Settings tab).
 - **Resign** (tap twice), and an end-of-game line on how often you played one of the coach's top 3 moves.
 - Player strips above and below the board with the pieces each side has taken and the material lead.

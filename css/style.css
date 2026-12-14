@@ -317,6 +317,11 @@ main.fit { overflow: hidden; padding: 6px 8px 6px; container-type: size; }
 }
 #strip-top { margin-bottom: 4px; }
 #strip-bottom { margin-top: 6px; }
+/* Two players on one phone sit face to face: the board stays put, and Black's side faces the top. */
+#play-view.face-to-face #strip-top { rotate: 180deg; }
+.board.face-to-face .piece.black { rotate: 180deg; }
+#promotion.face-to-face { align-items: flex-start; }
+#promotion.face-to-face .sheet { rotate: 180deg; padding-top: calc(18px + env(safe-area-inset-top)); }
 .strip .player { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 6px; }
 .strip .player::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: transparent; flex: 0 0 auto; transition: background 0.2s ease; }
 .strip.to-move { color: var(--ink); }
