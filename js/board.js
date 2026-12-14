@@ -77,6 +77,8 @@ export class BoardView {
   render(state) {
     const { flipped } = state;
     this.lastFlipped = flipped;
+    // Two players across the table: Black's pieces turn to face the player at the top.
+    this.el.classList.toggle('face-to-face', Boolean(state.faceToFace));
     const threatMap = new Map((state.threatened || []).map((t) => [t.sq, t.kind]));
     const captureMap = new Map((state.capturable || []).map((t) => [t.sq, t.kind]));
     const last = state.last || {};
@@ -142,7 +144,9 @@ export class BoardView {
       }
       const a = fromEl.getBoundingClientRect();
       const b = toEl.getBoundingClientRect();
-      const left = 1 - easeInOut(progress);
+      // A piece turned to face the top player is rotated, so its slide runs the other way round.
+      const turned = this.el.classList.contains('face-to-face') && pieceEl.classList.contains('black') ? -1 : 1;
+      const left = (1 - easeInOut(progress)) * turned;
       pieceEl.style.transition = 'none';
       pieceEl.style.transform = `translate(${(a.left - b.left) * left}px, ${(a.top - b.top) * left}px)`;
       pieceEl.classList.add('moving');

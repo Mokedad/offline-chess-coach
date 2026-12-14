@@ -97,6 +97,54 @@ body {
 /* ---------- Studio intro: made by moke-kit (night blue, star lights up, fades into the app) ---------- */
 :root { --mk-focus: #b77c4a; }
 
+/* ---------- Title screen: shows when the intro has gone, one tap starts the app ---------- */
+.pt {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  display: grid;
+  place-items: center;
+  padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
+  background: radial-gradient(ellipse at 50% 30%, var(--accent-soft), var(--bg) 72%);
+  color: var(--ink);
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  outline: none;
+  transition: opacity 0.45s ease;
+}
+.pt.out { opacity: 0; pointer-events: none; }
+.pt-pieces { display: flex; justify-content: center; gap: 2px; margin-bottom: 8px; }
+.pt-pieces img { width: 84px; height: 84px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25)); }
+.pt-logo { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 3rem; font-weight: 400; line-height: 1.05; letter-spacing: 0.02em; }
+.pt-logo b { display: block; font-weight: 700; color: var(--accent); }
+.pt-tag { margin: 14px 0 0; font-size: 0.95rem; opacity: 0.75; }
+.pt-tap { margin: 40px 0 0; font-size: 1.1rem; font-weight: 800; letter-spacing: 0.22em; color: var(--accent); }
+.pt.on .pt-wrap { animation: pt-in 0.6s ease-out both; }
+.pt.on .pt-tap { animation: pt-blink 1.4s ease-in-out 0.6s infinite; }
+@keyframes pt-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes pt-blink { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .pt.on .pt-wrap, .pt.on .pt-tap { animation: none; } }
+.intro-mark { position: relative; display: grid; justify-items: center; opacity: 0; animation: intro-in 0.6s ease-out 0.1s forwards; }
+.intro-word {
+  margin: 0;
+  font-family: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  font-size: 2.1rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #111;
+}
+.intro-word span { font-weight: 300; letter-spacing: 0.06em; }
+.intro-star { position: absolute; width: 120px; height: 40px; right: -54px; top: -30px; opacity: 0; animation: star 0.9s ease-out 0.35s forwards; }
+@keyframes intro-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes star {
+  0% { opacity: 0; transform: translate(-60px, 18px); }
+  30% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+
 /* ---------- Top bar ---------- */
 .topbar {
   flex: 0 0 auto;
@@ -175,8 +223,10 @@ main.fit { overflow: hidden; padding: 6px 8px 6px; container-type: size; }
 .btn:active:not(:disabled) { transform: scale(0.98); filter: brightness(0.96); }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .btn.ghost { background: transparent; box-shadow: none; }
-.btn.wide { width: 100%; margin-top: 8px; }
-.btn.big { width: 100%; min-height: 54px; font-size: 1.05rem; border-radius: 14px; }
+.btn.wide { margin-top: 8px; }
+/* No long full-width buttons: wide and big buttons are compact pills, centred */
+.btn.wide, .btn.big { display: block; width: auto; max-width: 100%; margin-left: auto; margin-right: auto; padding: 10px 22px; border-radius: 999px; }
+.btn.big { min-height: 46px; font-size: 1rem; }
 
 /* ---------- Home ---------- */
 .hero {
@@ -289,6 +339,11 @@ main.fit { overflow: hidden; padding: 6px 8px 6px; container-type: size; }
 }
 #strip-top { margin-bottom: 4px; }
 #strip-bottom { margin-top: 6px; }
+/* Two players on one phone sit face to face: the board stays put, and Black's side faces the top. */
+#play-view.face-to-face #strip-top { rotate: 180deg; }
+.board.face-to-face .piece.black { rotate: 180deg; }
+#promotion.face-to-face { align-items: flex-start; }
+#promotion.face-to-face .sheet { rotate: 180deg; padding-top: calc(18px + env(safe-area-inset-top)); }
 .strip .player { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 6px; }
 .strip .player::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: transparent; flex: 0 0 auto; transition: background 0.2s ease; }
 .strip.to-move { color: var(--ink); }
@@ -555,7 +610,21 @@ main.fit { overflow: hidden; padding: 6px 8px 6px; container-type: size; }
 .level-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .level-grid .seg-btn { background: var(--surface-2); min-height: 44px; }
 .level-grid .seg-btn.on { background: var(--accent); color: var(--accent-ink); }
-#start-btn { margin-top: 18px; }
+/* New game: two compact cards. Computer opens the level menu, Friend starts at once. */
+.sheet { overscroll-behavior: contain; }
+.vs-row { display: flex; justify-content: center; gap: 12px; margin: 6px 0 4px; }
+.vs-card { appearance: none; font: inherit; width: 132px; display: grid; justify-items: center; gap: 2px; padding: 12px 8px; border-radius: 18px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); cursor: pointer; box-shadow: var(--shadow); }
+.vs-card img { width: 48px; height: 48px; margin-bottom: 2px; }
+.vs-title { font-weight: 800; }
+.vs-sub { font-size: 0.78rem; color: var(--muted); }
+.vs-card:active { transform: scale(0.97); }
+/* Level menu: the in-game menu's look, the current level highlighted */
+.lv-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 4px; }
+.lv-head h2 { margin: 0; font-size: 1.05rem; }
+.side-chip { appearance: none; font: inherit; font-size: 0.85rem; font-weight: 750; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border-radius: 999px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); cursor: pointer; }
+.side-chip img { width: 28px; height: 28px; }
+#levels .menu-item { justify-content: center; }
+#levels .menu-item.on { color: var(--accent); background: var(--accent-soft); border-radius: 12px; }
 .link-back { appearance: none; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; padding: 8px 0; cursor: pointer; }
 .link-back.centre { display: block; width: 100%; text-align: center; margin-top: 6px; }
 .promo-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -623,25 +692,3 @@ button:focus-visible, .switch:focus-visible { outline: 2px solid var(--accent); 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; transition-duration: 0.001s !important; }
 }
-
-/* ---------- Full-screen pass: fill the phone, no empty bands, each tab on one screen ---------- */
-/* Game: rows run the full width even when the board is height-limited (smaller iPhones),
-   and any spare height is shared out between the rows instead of one band above the buttons. */
-#play-view { justify-content: space-between; }
-#play-view .strip, #play-view .cards, #play-view .line-preview, #play-view .actions { width: 100%; }
-#play-view .actions { margin-top: 0; }
-/* Home: tighter rhythm so the whole page fits on one iPhone screen. */
-main:not(.fit) { padding: 10px 14px 12px; }
-.hero { padding: 10px; gap: 12px; }
-#continue-btn { margin: 10px 0 8px; }
-.tile { min-height: 78px; padding: 11px 12px; }
-.tile svg { margin-bottom: 4px; }
-.section-head { margin: 14px 2px 6px; }
-.stat { padding: 9px 4px; }
-.stat-note { margin-top: 6px; }
-.row-link { padding: 12px 14px; }
-/* Learn: the opening board leaves room for the stepper and the line's notes. */
-.detail-board-wrap { width: min(100%, max(220px, calc(100dvh - 500px))); margin: 8px auto; }
-/* Settings: a little less air between groups. */
-.group-row { min-height: 48px; }
-.about { margin: 16px 0 4px; }

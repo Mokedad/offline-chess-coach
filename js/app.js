@@ -31,7 +31,7 @@ const FILES = 'abcdefgh';
 const $ = (id) => document.getElementById(id);
 // hints: 'always' shows the top 3 moves every turn; 'tap' keeps them hidden until you tap Hint.
 const defaults = {
-  mode: '1p', humanColor: 'w', level: 'normal', flipWhenBlack: true, showEnemy: false, coach: true,
+  mode: '1p', humanColor: 'w', level: 'normal', showEnemy: false, coach: true,
   hints: 'always', sound: true, haptics: true, theme: 'system', music: true,
 };
 const VIEW_TITLES = { home: 'Chess Coach', play: 'Chess Coach', openings: 'Openings', settings: 'Settings' };
@@ -187,11 +187,9 @@ function refresh() {
   state.hintShown = false;
   state.resignArmed = false;
 
-  if (settings.mode === '2p') {
-    if (settings.flipWhenBlack) state.flipped = game.turn() === 'b';
-  } else {
-    state.flipped = humanColor() === 'b';
-  }
+  // The board never turns during a game. Against the computer your side sits at the bottom;
+  // two players sit face to face, White at the bottom and Black at the top.
+  state.flipped = settings.mode !== '2p' && humanColor() === 'b';
 
   if (gameOver()) recordResult();
   render();
@@ -427,6 +425,7 @@ function render() {
     animate,
     pieces,
     flipped: state.flipped,
+    faceToFace: settings.mode === '2p',
     selected: state.selected,
     targets: state.targets,
     riskyTargets: state.riskyTargets,
@@ -683,6 +682,8 @@ function renderMotifs(pieces) {
 function renderPromotion() {
   const modal = $('promotion');
   modal.hidden = !state.pendingPromotion;
+  // In a two-player game Black sits at the top, so Black's choice turns to face them.
+  modal.classList.toggle('face-to-face', state.settings.mode === '2p' && state.game.turn() === 'b');
   const colourClass = state.game.turn() === 'w' ? 'white' : 'black';
   for (const btn of modal.querySelectorAll('[data-promote]')) {
     const svg = btn.querySelector('svg');
@@ -693,6 +694,8 @@ function renderPromotion() {
 
 /** Captured pieces and the material lead, in the strips above and below the board. */
 function renderCaptured() {
+  // Two players sit face to face: the top player's name and captures turn to face them.
+  $('play-view').classList.toggle('face-to-face', state.settings.mode === '2p');
   const cap = capturedPieces(state.game.history({ verbose: true }));
   // The strip below the board belongs to the side at the bottom.
   const bottom = state.flipped ? 'b' : 'w';
@@ -793,11 +796,15 @@ function playMoveSound(move) {
 /** The New game sheet: who you play, which side, and the computer's level. */
 function syncSetupControls() {
   const s = state.settings;
-  document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === s.mode));
-  document.querySelectorAll('[data-side]').forEach((b) => b.classList.toggle('on', b.dataset.side === s.humanColor));
-  document.querySelectorAll('[data-level-pick]').forEach((b) => b.classList.toggle('on', b.dataset.levelPick === s.level));
-  $('side-row').hidden = s.mode !== '1p';
-  $('level-row').hidden = s.mode !== '1p';
+  document.querySelectorAll('[data-level-label]').forEach((el) => { el.textContent = LEVELS[s.level].label; });
+  document.querySelectorAll('[data-level-start]').forEach((b) => b.classList.toggle('on', b.dataset.levelStart === s.level));
+  const chip = $('side-chip');
+  if (chip) {
+    const white = s.humanColor !== 'b';
+    chip.querySelector('img').src = white ? 'pieces/wK.png' : 'pieces/bK.png';
+    chip.querySelector('span').textContent = white ? 'White' : 'Black';
+    chip.setAttribute('aria-label', white ? 'You play White' : 'You play Black');
+  }
 }
 
 /** The Settings tab: every switch saves and takes effect straight away. */
@@ -809,7 +816,6 @@ function syncSettings() {
   $('haptics-on').checked = s.haptics;
   $('coach-on').checked = s.coach;
   $('show-enemy').checked = s.showEnemy;
-  $('flip-when-black').checked = s.flipWhenBlack;
   $('hints-row').hidden = !s.coach;
 }
 
@@ -825,23 +831,90 @@ function openSetup(mode) {
   openModal('setup');
 }
 
+/** Start a game straight away: no Start button. */
+function startGameNow(mode) {
+  state.settings.mode = mode;
+  closeModal('setup');
+  closeModal('levels');
+  showView('play');
+  startNewGame();
+}
+
+/** The computer's small level menu; tapping a level starts the game. */
+function openLevels() {
+  syncSetupControls();
+  closeModal('setup');
+  openModal('levels');
+}
+
 function bindSetup() {
-  const pick = (selector, apply) => document.querySelectorAll(selector).forEach((b) => b.addEventListener('click', () => {
-    apply(b);
-    syncSetupControls();
+  document.querySelectorAll('[data-start]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.start === '1p') openLevels();
+    else startGameNow('2p');
   }));
-  pick('[data-mode]', (b) => { state.settings.mode = b.dataset.mode; });
-  pick('[data-side]', (b) => { state.settings.humanColor = b.dataset.side; });
-  pick('[data-level-pick]', (b) => { state.settings.level = b.dataset.levelPick; });
-  $('start-btn').addEventListener('click', () => {
-    closeModal('setup');
-    showView('play');
-    startNewGame();
+  document.querySelectorAll('[data-level-start]').forEach((b) => b.addEventListener('click', () => {
+    state.settings.level = b.dataset.levelStart;
+    startGameNow('1p');
+  }));
+  $('side-chip').addEventListener('click', () => {
+    state.settings.humanColor = state.settings.humanColor === 'b' ? 'w' : 'b';
+    save();
+    syncSetupControls();
   });
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeModal(b.dataset.close)));
   // Tapping the dimmed area outside a sheet closes it (not the promotion choice, which needs an answer).
-  for (const id of ['setup', 'notes', 'more']) {
+  for (const id of ['setup', 'notes', 'more', 'levels']) {
     $(id).addEventListener('click', (e) => { if (e.target === $(id)) closeModal(id); });
+  }
+}
+
+/**
+ * Sheets follow the finger: drag one down and let go to close it.
+ * Touch events (not pointer events), so iPhone Safari lets the sheet take the drag instead of scrolling.
+ */
+function bindSheetGestures() {
+  for (const id of ['setup', 'levels', 'notes', 'more']) {
+    const modal = $(id);
+    const sheet = modal && modal.querySelector('.sheet');
+    if (!sheet) continue;
+    let g = null;
+    let draggedAt = 0;
+    const settle = () => { sheet.style.transition = 'transform 0.2s ease'; sheet.style.transform = ''; };
+    const begin = (x, y) => { g = { x0: x, y0: y, dy: 0, axis: null, t0: Date.now(), top: sheet.scrollTop <= 0 }; };
+    const follow = (x, y, e) => {
+      if (!g) return;
+      const dx = x - g.x0;
+      g.dy = y - g.y0;
+      if (!g.axis && Math.hypot(dx, g.dy) > 10) g.axis = Math.abs(dx) > Math.abs(g.dy) ? 'x' : 'y';
+      if (g.axis === 'y' && g.dy > 0 && g.top) {
+        if (e.cancelable) e.preventDefault();
+        sheet.style.transition = 'none';
+        sheet.style.transform = `translateY(${g.dy}px)`;
+      }
+    };
+    const finish = () => {
+      if (!g) return;
+      const { dy, axis, t0, top } = g;
+      g = null;
+      if (axis) draggedAt = Date.now();
+      if (axis === 'y' && top && (dy > 90 || (Date.now() - t0 < 300 && dy > 40))) {
+        sheet.style.transition = 'transform 0.18s ease-in';
+        sheet.style.transform = 'translateY(100%)';
+        setTimeout(() => { closeModal(id); sheet.style.transition = ''; sheet.style.transform = ''; }, 180);
+        return;
+      }
+      settle();
+    };
+    sheet.addEventListener('touchstart', (e) => { if (e.touches.length === 1) begin(e.touches[0].clientX, e.touches[0].clientY); else g = null; }, { passive: true });
+    sheet.addEventListener('touchmove', (e) => { if (e.touches.length === 1) follow(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
+    sheet.addEventListener('touchend', finish);
+    sheet.addEventListener('touchcancel', () => { g = null; settle(); });
+    // The same with a mouse, on a computer.
+    sheet.addEventListener('mousedown', (e) => begin(e.clientX, e.clientY));
+    window.addEventListener('mousemove', (e) => { if (g) follow(e.clientX, e.clientY, e); });
+    window.addEventListener('mouseup', () => { if (g) finish(); });
+    // A drag that ends on a button is not also a tap on it.
+    sheet.addEventListener('click', (e) => { if (Date.now() - draggedAt < 350) { e.preventDefault(); e.stopPropagation(); } }, true);
   }
 }
 
@@ -864,7 +937,6 @@ function bindSettings() {
     haptics.tap('light');
   }));
   $('show-enemy').addEventListener('change', changed(() => { state.settings.showEnemy = $('show-enemy').checked; }));
-  $('flip-when-black').addEventListener('change', changed(() => { state.settings.flipWhenBlack = $('flip-when-black').checked; }));
   // Turning the coach on asks the engine for this position's top moves.
   $('coach-on').addEventListener('change', () => {
     state.settings.coach = $('coach-on').checked;
@@ -924,7 +996,11 @@ function renderHome() {
 
 function bindHome() {
   $('continue-btn').addEventListener('click', () => showView('play'));
-  document.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => openSetup(b.dataset.quick)));
+  // Play the computer opens the level menu; Play a friend starts straight away.
+  document.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.quick === '1p') openLevels();
+    else startGameNow('2p');
+  }));
   document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
 }
 
@@ -1121,11 +1197,6 @@ function bindPlay() {
   $('undo-btn').addEventListener('click', undo);
   $('hint-btn').addEventListener('click', showHint);
   $('resign-btn').addEventListener('click', resign);
-  $('flip-btn').addEventListener('click', () => {
-    state.flipped = !state.flipped;
-    closeModal('more');
-    render();
-  });
   $('candidates').addEventListener('click', (e) => {
     const card = e.target.closest('[data-candidate]');
     if (card) handleCandidateTap(Number(card.dataset.candidate));
@@ -1170,9 +1241,31 @@ function startEngine() {
 /** The MOKE Apps intro (js/moke-kit.js): pause, star, star lights up, fades into the app.
  *  It plays in full with no skip, waits for loading (max 6 s), then the app settles in underneath. */
 function runIntro(loaded) {
-  const done = () => { introGone = true; if (music) music.allow(); }; // the music starts on the next tap
+  const done = () => { introGone = true; if (music) music.allow(); showPlayTitle(); }; // the music starts on the next tap
   if (!window.MokeKit) { done(); return; }
   window.MokeKit.intro({ ready: loaded }).then(done);
+}
+
+/** The title screen under the intro: one tap (or Enter) starts the app. Taps during the intro's fade do nothing. */
+function showPlayTitle() {
+  const title = $('playtitle');
+  if (!title) return;
+  title.classList.add('on');
+  const ready = Date.now() + 450;
+  let started = false;
+  const play = (e) => {
+    if (started || Date.now() < ready) return;
+    started = true;
+    if (e) e.preventDefault();
+    title.classList.add('out'); // stops catching touches at once
+    setTimeout(() => title.remove(), 500);
+  };
+  title.addEventListener('click', play);
+  document.addEventListener('keydown', function onKey(e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    play(e);
+    if (started) document.removeEventListener('keydown', onKey);
+  });
 }
 
 async function init() {
@@ -1182,6 +1275,7 @@ async function init() {
   runIntro(new Promise((resolve) => { markLoaded = resolve; }));
   bindPlay();
   bindSetup();
+  bindSheetGestures();
   bindSettings();
   bindHome();
   bindLevelBar();

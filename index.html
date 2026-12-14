@@ -38,7 +38,6 @@
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
       <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
       <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 17.5h6M10 21h4M8.2 14.2A6 6 0 1 1 15.8 14.2c-.8.7-1.3 1.6-1.3 2.6V17.5h-5v-.7c0-1-.5-1.9-1.3-2.6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-      <symbol id="i-flip" viewBox="0 0 24 24"><path d="M7 4v15M7 19l-3-3M7 19l3-3M17 20V5M17 5l-3 3M17 5l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 4.5c3-1.5 5 .5 7.5.5S17 4 19 4v9c-2 0-3.5 1-5.5 1S9 12 6 13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/></symbol>
       <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
@@ -50,6 +49,18 @@
   <!-- MOKE Apps intro: made by js/moke-kit.js (plays in full, no skip) -->
   <script src="js/moke-kit.js"></script>
   <script src="js/moke-icons.js"></script>
+
+
+  <!-- ================= TITLE SCREEN: tap to play ================= -->
+  <div id="playtitle" class="pt" role="button" tabindex="0" aria-label="Chess Coach. Tap to play">
+    <div class="pt-wrap">
+      <div class="pt-pieces" aria-hidden="true"><img src="pieces/wN.png" alt=""><img src="pieces/bK.png" alt=""></div>
+      <h2 class="pt-logo">Chess <b>Coach</b></h2>
+      <p class="pt-tag">Play, learn the openings, get better every game</p>
+      <p class="pt-tap">TAP TO PLAY</p>
+      <p class="pt-tag mkl-agree" style="font-size:12px;opacity:.75;margin-top:14px">By playing you agree to the Terms and Privacy Policy. Swipe down from the top to read them.</p>
+    </div>
+  </div>
 
   <header class="topbar">
     <div class="title-wrap">
@@ -71,7 +82,7 @@
       </div>
       <button id="continue-btn" class="btn primary big">Continue game</button>
       <div class="quick">
-        <button class="tile" data-quick="1p"><svg><use href="#i-play"/></svg><span class="tile-title">Play the computer</span><span class="tile-sub">Six levels</span></button>
+        <button class="tile" data-quick="1p"><svg><use href="#i-play"/></svg><span class="tile-title">Play the computer</span><span class="tile-sub" data-level-label>Normal</span></button>
         <button class="tile" data-quick="2p"><svg><use href="#i-plus"/></svg><span class="tile-title">Play a friend</span><span class="tile-sub">Same phone</span></button>
       </div>
       <h3 class="section-head">Your stats</h3>
@@ -212,7 +223,6 @@
           </div>
         </div>
         <label class="group-row"><span>Show squares the opponent covers</span><input id="show-enemy" class="switch" type="checkbox"></label>
-        <label class="group-row"><span>Flip the board for Black (two players)</span><input id="flip-when-black" class="switch" type="checkbox"></label>
       </div>
       <div id="money-section" class="money" hidden>
         <h3 class="section-head">Ads</h3>
@@ -242,36 +252,28 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setup-title">
       <div class="grabber" aria-hidden="true"></div>
       <h2 id="setup-title">New game</h2>
-      <div class="big-choice">
-        <button class="choice-btn" data-mode="1p">
-          <span class="choice-title">The computer</span>
-          <span class="choice-sub">Six levels</span>
-        </button>
-        <button class="choice-btn" data-mode="2p">
-          <span class="choice-title">A friend</span>
-          <span class="choice-sub">Same phone</span>
-        </button>
+      <div class="vs-row">
+        <button class="vs-card" data-start="1p"><img src="pieces/bN.png" alt=""><span class="vs-title">Computer</span><span class="vs-sub" data-level-label>Normal</span></button>
+        <button class="vs-card" data-start="2p"><img src="pieces/wN.png" alt=""><span class="vs-title">Friend</span><span class="vs-sub">Same phone</span></button>
       </div>
-      <div id="side-row">
-        <p class="field-label">You play</p>
-        <div class="seg">
-          <button class="seg-btn" data-side="w">White</button>
-          <button class="seg-btn" data-side="b">Black</button>
-        </div>
+    </div>
+    </div>
+  </div>
+
+  <!-- ================= LEVEL MENU (small action sheet): tap a level and the game starts ================= -->
+  <div id="levels" class="modal" hidden>
+    <div class="sheet menu-sheet" role="dialog" aria-modal="true" aria-labelledby="levels-title">
+      <div class="grabber" aria-hidden="true"></div>
+      <div class="lv-head">
+        <h2 id="levels-title">Play the computer</h2>
+        <button id="side-chip" class="side-chip" aria-label="You play White"><img src="pieces/wK.png" alt=""><span>White</span></button>
       </div>
-      <div id="level-row">
-        <p class="field-label">Level</p>
-        <div class="level-grid">
-          <button class="seg-btn" data-level-pick="novice">Novice</button>
-          <button class="seg-btn" data-level-pick="easy">Easy</button>
-          <button class="seg-btn" data-level-pick="normal">Normal</button>
-          <button class="seg-btn" data-level-pick="intermediate">Intermediate</button>
-          <button class="seg-btn" data-level-pick="advanced">Advanced</button>
-          <button class="seg-btn" data-level-pick="master">Master</button>
-        </div>
-      </div>
-      <button id="start-btn" class="btn primary wide big">Start game</button>
-      <button class="link-back centre" data-close="setup">Cancel</button>
+      <button class="menu-item" data-level-start="novice"><span>Novice</span></button>
+      <button class="menu-item" data-level-start="easy"><span>Easy</span></button>
+      <button class="menu-item" data-level-start="normal"><span>Normal</span></button>
+      <button class="menu-item" data-level-start="intermediate"><span>Intermediate</span></button>
+      <button class="menu-item" data-level-start="advanced"><span>Advanced</span></button>
+      <button class="menu-item" data-level-start="master"><span>Chess Master</span></button>
     </div>
   </div>
 
@@ -281,7 +283,6 @@
       <div class="grabber" aria-hidden="true"></div>
       <label class="menu-item"><svg><use href="#i-music"/></svg><span>Music</span><input id="music-on" class="switch" type="checkbox"></label>
       <button id="notes-item" class="menu-item"><svg><use href="#i-info"/></svg><span>Coach notes</span></button>
-      <button id="flip-btn" class="menu-item"><svg><use href="#i-flip"/></svg><span>Flip the board</span></button>
       <button id="resign-btn" class="menu-item danger"><svg><use href="#i-flag"/></svg><span id="resign-label">Resign game</span></button>
       <button class="menu-item cancel" data-close="more">Cancel</button>
     </div>
@@ -321,5 +322,73 @@
   </div>
 
   <script type="module" src="js/app.js"></script>
+
+<!-- MOKE Apps legal page: swipe down from the top edge to open -->
+<style>
+#mkLegalHint{position:fixed;top:5px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(120,120,120,.35);z-index:2147483000;pointer-events:none}
+#mkLegal{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center}
+#mkLegal[hidden]{display:none}
+#mkLegal .mkl-in{width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#f6f3ec;color:#141414;border-radius:0 0 24px 24px;padding:calc(18px + env(safe-area-inset-top)) 22px 18px;font:15px/1.5 -apple-system,system-ui,"Segoe UI",sans-serif;text-align:left;animation:mklIn .28s ease-out;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+@keyframes mklIn{from{transform:translateY(-100%)}to{transform:none}}
+#mkLegal .mkl-grab{width:36px;height:5px;border-radius:3px;background:rgba(0,0,0,.2);margin:0 auto 12px}
+#mkLegal .mkl-brand{margin:0;font-weight:900;letter-spacing:.04em;font-size:13px;text-transform:uppercase}
+#mkLegal h2{margin:2px 0 4px;font-size:22px;line-height:1.2;color:inherit}
+#mkLegal h3{margin:16px 0 4px;font-size:15px;color:inherit}
+#mkLegal p{margin:4px 0;color:inherit}
+#mkLegal ul{margin:4px 0;padding-left:20px}
+#mkLegal li{margin:3px 0}
+#mkLegal .mkl-draft{font-size:13px;opacity:.6}
+#mkLegal .mkl-full{margin-top:12px;font-size:13px;opacity:.7}
+#mkLegal .mkl-close{margin-top:14px;text-align:center;font-size:13px;opacity:.55}
+@media(prefers-color-scheme:dark){#mkLegal .mkl-in{background:#1c1b19;color:#f1ede6}#mkLegal .mkl-grab{background:rgba(255,255,255,.25)}}
+.mkl-agree{font-size:12px;line-height:1.4;opacity:.7;margin:10px auto 0;max-width:320px;text-align:center}
+</style>
+<div id="mkLegal" role="dialog" aria-modal="true" aria-label="About, Terms and Privacy" hidden>
+ <div class="mkl-in" tabindex="-1">
+  <div class="mkl-grab" aria-hidden="true"></div>
+  <p class="mkl-brand">MOKE Apps</p>
+  <h2>Chess Coach</h2>
+  <p class="mkl-draft">Draft wording, to be checked before release.</p>
+  <h3>About</h3>
+  <p>Chess Coach is made by MOKE Apps, a business of [Your name], ABN [ABN].<br>Contact: [contact email]</p>
+  <h3>Terms of use</h3>
+  <p>By using Chess Coach you agree to these terms and our Privacy Policy.</p>
+  <ul><li>Use the app for your own personal use. Don&#x27;t copy, resell or misuse it.</li><li>Our goods and services come with guarantees that cannot be excluded under the Australian Consumer Law. Nothing here takes those rights away.</li><li>These terms are governed by the law of [New South Wales], Australia.</li></ul>
+  <h3>Privacy Policy</h3>
+  <ul><li>Your scores, settings and progress are saved on this device only.</li><li>We don&#x27;t collect your name, email or location.</li><li>We never sell your information or use it for advertising.</li><li>Clear it any time by deleting the app, or ask us at [contact email] to delete anything shared.</li></ul>
+  <p>Questions or complaints: [contact email]. You can also contact the Office of the Australian Information Commissioner.</p>
+  <p class="mkl-full">Full Terms and Privacy Policy: [web address]</p>
+  <p class="mkl-close">Swipe sideways or up to close</p>
+ </div>
+</div>
+<script>
+(() => {
+  const L = document.getElementById("mkLegal"), box = L && L.querySelector(".mkl-in"); if (!L) return;
+  const hint = document.createElement("div"); hint.id = "mkLegalHint"; hint.setAttribute("aria-hidden", "true"); document.body.appendChild(hint);
+  let last = null;
+  let eat = 0, mouse = false;
+  addEventListener("click", e => { if (Date.now() < eat) { e.stopPropagation(); e.preventDefault(); } }, true);
+  const open = () => { if (!L.hidden) return; if (mouse) eat = Date.now() + 400; last = document.activeElement; L.hidden = false; hint.hidden = true; box.scrollTop = 0; box.focus({ preventScroll: true }); };
+  const close = () => { if (L.hidden) return; if (mouse) eat = Date.now() + 400; L.hidden = true; hint.hidden = false; if (last && last.focus) try { last.focus({ preventScroll: true }); } catch (e) {} };
+  window.mkLegalOpen = open; window.mkLegalClose = close;
+  let s = null;
+  const start = (x, y) => { s = { x, y, open: !L.hidden, edge: L.hidden && y < 44, bottom: !L.hidden && box.getBoundingClientRect().bottom - y < 90, done: false }; };
+  const move = (x, y) => {
+    if (!s || s.done) return; const dx = x - s.x, dy = y - s.y;
+    if (s.edge && dy > 60 && Math.abs(dx) < 60) { s.done = true; open(); }
+    else if (s.open && Math.abs(dx) > 70 && Math.abs(dy) < 50) { s.done = true; close(); }
+    else if (s.open && (s.bottom || box.scrollTop + box.clientHeight >= box.scrollHeight - 2) && dy < -70 && Math.abs(dx) < 60) { s.done = true; close(); }
+  };
+  addEventListener("touchstart", e => { const t = e.touches[0]; if (e.touches.length === 1) start(t.clientX, t.clientY); else s = null; }, { passive: true, capture: true });
+  addEventListener("touchmove", e => { const t = e.touches[0]; move(t.clientX, t.clientY); }, { passive: true, capture: true });
+  addEventListener("touchend", () => { s = null; }, { passive: true, capture: true });
+  addEventListener("mousedown", e => { if (e.button) return; mouse = true; start(e.clientX, e.clientY); }, true);
+  addEventListener("mousemove", e => { if (mouse) move(e.clientX, e.clientY); }, true);
+  addEventListener("mouseup", () => { mouse = false; s = null; }, true);
+  L.addEventListener("click", e => { if (e.target === L) close(); });
+  ["touchstart", "touchmove", "touchend", "mousedown", "mouseup", "click", "pointerdown", "pointerup", "wheel"].forEach(t => L.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+  addEventListener("keydown", e => { if (e.key === "Escape" && !L.hidden) { e.stopPropagation(); close(); } }, true);
+})();
+</script>
 </body>
 </html>
