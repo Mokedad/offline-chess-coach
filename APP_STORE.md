@@ -9,7 +9,7 @@ in `js/monetization-config.js`.
 | What | Where | Notes |
 | --- | --- | --- |
 | Confirm the piece pictures can be sold | Terms of the AI image tool you used for `pieces/*.png` | Some tools only allow commercial use on paid plans, or ask for credit. |
-| Pick the licence | `LICENSE` says Unlicense (public domain), `package.json` says MIT | With either, anyone may copy and sell this code. For an app you sell ads in, you may prefer to keep the repo private or "All rights reserved". |
+| Licence | `LICENSE` now says All rights reserved, and `package.json` says UNLICENSED | Copies made while the repository said Unlicense stay free for whoever took them. Make the repository private on GitHub so the code is no longer public. |
 | Bundle ID | `capacitor.config.json` → `appId` (set to `com.mokedad.chesscoach`) | Change it before the first build if you want another; it can't change once the app is live. |
 | Agreements, tax, banking | App Store Connect → Business | The Paid Apps agreement must be active before any in-app purchase works. |
 | App record | App Store Connect → Apps → + | Name, primary language, bundle ID, SKU. "Chess Coach" may be taken; have a second name ready. |
