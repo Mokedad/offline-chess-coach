@@ -320,6 +320,7 @@ button.mv { cursor: pointer; }
 /* Board size: the smaller of the width and the height left after the rows around it (--rows). */
 #play-view { --rows: 236px; --board: min(calc(100cqw - 12px), max(200px, calc(100cqh - var(--rows)))); display: flex; flex-direction: column; height: 100%; }
 #play-view[hidden] { display: none; }
+#play-view.over { --rows: 268px; }
 .error { background: var(--red-soft); color: var(--red); border-radius: 10px; padding: 6px 10px; margin: 0 4px 4px; font-size: 0.85rem; }
 .board-wrap { position: relative; flex: 0 0 auto; }
 #play-view .board-wrap { width: var(--board); margin: 5px auto; }
@@ -407,7 +408,7 @@ button.mv { cursor: pointer; }
 
 /* Shorter phones: the same rows, a little tighter, so the board stays as big as it can */
 @container (max-height: 660px) {
-  #play-view { --rows: 222px; }
+  #play-view, #play-view.over { --rows: 222px; }
   .coach-last.warn, .coach-last.bad { -webkit-line-clamp: 1; }
   .under { gap: 4px; }
   .strip { height: 26px; }
@@ -657,7 +658,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- Sideways phones: the board on the left at full height, everything else beside it,
    the section tabs a slim rail on the left edge ---------- */
-@media (orientation: landscape) and (max-height: 560px) {
+@media (orientation: landscape) and (max-height: 900px) {
   body { padding-left: calc(62px + env(safe-area-inset-left)); }
   .tabbar { position: fixed; left: 0; top: 0; bottom: 0; width: calc(62px + env(safe-area-inset-left)); grid-template-columns: 1fr; align-content: space-evenly; border-top: 0; border-right: 1px solid var(--line); padding: env(safe-area-inset-top) 4px env(safe-area-inset-bottom) calc(4px + env(safe-area-inset-left)); }
   .tab { min-height: 48px; padding: 4px 2px; }
@@ -673,7 +674,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   #play-view > * { grid-column: 2; }
   #play-view .board-wrap { grid-column: 1; grid-row: 1 / -1; align-self: center; margin: 0 6px; }
   #strip-top { grid-row: 1; } #strip-bottom { grid-row: 3; }
-  .under { grid-row: 2; padding: 4px 0; max-width: 520px; width: 100%; margin: 0 auto; }
+  .under { grid-row: 2; padding: 4px 0; max-width: 520px; max-height: 430px; width: 100%; height: 100%; margin: auto; }
   .under .coach-line { max-height: 96px; }
   .under .coach-now { -webkit-line-clamp: 3; }
   .error { grid-row: 1; }
