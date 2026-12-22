@@ -415,6 +415,10 @@ button.mv { cursor: pointer; }
   .end-art svg { width: 40px !important; height: 40px !important; } .end-head .acc { width: 44px; height: 44px; }
   .end .step img { width: 30px; height: 40px; }
 }
+/* Tablets held upright: room to spare under the board */
+@container (min-height: 960px) {
+  #play-view, #play-view.over { --rows: 330px; }
+}
 @container (max-height: 570px) {
   #play-view { --rows: 190px; }
   /* the result and the look back need the room more than the two name strips do */
@@ -730,7 +734,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
 
 /* The narrowest sideways phones: smaller words before anything is cut off */
-@media (orientation: landscape) and (max-height: 560px) and (max-width: 720px) {
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 760px) {
   .btn { padding: 7px 11px; font-size: 0.8rem; min-height: 38px; }
   .home-look, .tile-sub { display: none; }
   .hero-title { font-size: 1.05rem; }
@@ -749,6 +753,11 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .lv { padding: 6px 1px 7px; } .lv-name { font-size: 0.66rem; } .lv-sub { font-size: 0.58rem; }
   .lesson:not([hidden]) { column-gap: 14px; }
   .lesson-side > *, .lesson-head { min-width: 0; }
+}
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 600px) {
+  .act { grid-auto-flow: row; gap: 0; }
+  .step .lv-name { font-size: 0.56rem; }
+  .rv-nav { gap: 4px; } .rv-nav .btn { padding: 4px 2px; font-size: 0.72rem; line-height: 1.1; white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {
