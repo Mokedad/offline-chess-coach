@@ -9,7 +9,7 @@ const GAME = {
   even: 'd4 d5 Nf3 Nf6 c4 e6 Nc3 Be7 Bg5 O-O e3 h6 Bh4 b6 cxd5 Nxd5 Bxe7 Qxe7 Nxd5 exd5 Rc1 Be6 Qa4 c5 Qa3 Rc8 Bb5 a6 dxc5 bxc5 O-O Ra7',
   stale: 'e3 a5 Qh5 Ra6 Qxa5 h5 h4 Rah6 Qxc7 f6 Qxd7+ Kf7 Qxb7 Qd3 Qxb8 Qh7 Qxc8 Kg6 Qe6',
   passant: 'e4 a6 e5 d5',
-  letOff: 'f3 e5 g4 a6 g5 a5 e3 a4 f4 a3 Qh5 axb2 Bc4 bxa1=Q Qxf7#',
+  letOff: 'f3 e5 g4 Nc6 g5 Nb8 e3 Nc6 f4 Nb8 Qh5 Nc6 Bc4 Nb8 Qxf7#',
 };
 const P = { view: 'play' };
 const U = [390, 844];

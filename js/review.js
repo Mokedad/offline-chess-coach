@@ -137,7 +137,8 @@ export function createReview(ctx) {
     return rec.text;
   }
 
-  const inFull = (rec) => (letOff(rec) ? `${rec.text} ${foeOf(rec)} missed it.` : rec.text);
+  // Only when the words name what the other side could have done: otherwise "missed it" would point at nothing.
+  const inFull = (rec) => ((allowedMate(rec) || (rec.reply && rec.text.includes(rec.reply))) && letOff(rec) ? `${rec.text} ${foeOf(rec)} missed it.` : rec.text);
 
   const moveNo = (ply) => `${Math.floor(ply / 2) + 1}${ply % 2 ? '...' : '.'}`;
 
