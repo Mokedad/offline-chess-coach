@@ -254,6 +254,7 @@ main.fit { overflow: hidden; padding: 5px 5px 8px; }
 .coach-text { display: grid; gap: 1px; min-width: 0; }
 .coach-last { font-size: 0.78rem; font-weight: 750; line-height: 1.25; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .coach-last.good { color: var(--t-good); } .coach-last.fair { color: var(--t-fair); } .coach-last.warn { color: var(--t-warn); } .coach-last.bad { color: var(--t-bad); }
+.coach-last.warn, .coach-last.bad { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .coach-now { font-size: 0.87rem; line-height: 1.28; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #home-coach .coach-now, .lesson .coach-now { -webkit-line-clamp: 4; }
 .coach-line.quiet .coach-face { opacity: 0.55; }
@@ -400,6 +401,7 @@ button.mv { cursor: pointer; }
 /* Shorter phones: the same rows, a little tighter, so the board stays as big as it can */
 @container (max-height: 660px) {
   #play-view { --rows: 222px; }
+  .coach-last.warn, .coach-last.bad { -webkit-line-clamp: 1; }
   .under { gap: 4px; }
   .strip { height: 26px; }
   .end-art svg { width: 40px !important; height: 40px !important; } .end-head .acc { width: 44px; height: 44px; }
@@ -407,6 +409,9 @@ button.mv { cursor: pointer; }
 }
 @container (max-height: 570px) {
   #play-view { --rows: 190px; }
+  /* the result and the look back need the room more than the two name strips do */
+  #play-view.over { --rows: 200px; }
+  #play-view.over .strip { display: none; }
   #play-view .board-wrap { margin: 5px auto 4px; }
   .strip { height: 23px; font-size: 0.78rem; }
   .cap { height: 22px; } .cap img { width: 25px; height: 25px; }
@@ -638,6 +643,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .btn { padding: 8px 12px; font-size: 0.86rem; }
   .lv-name { font-size: 0.8rem; } .lv-sub { font-size: 0.66rem; }
   .step .lv-name { font-size: 0.6rem; }
+  .tile-title { font-size: 0.88rem; } .tile-sub { display: none; }
   .guide-grid { grid-template-columns: 1fr; }
   .go-pill { padding: 7px 10px; }
 }

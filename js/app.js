@@ -548,6 +548,7 @@ function render() {
   $('live-panel').hidden = state.ended;
   $('end-panel').hidden = !state.ended || Boolean(state.review);
   $('review-panel').hidden = !state.review;
+  $('play-view').classList.toggle('over', state.ended);
   renderHeader();
   renderStrips();
   renderPromotion();
