@@ -167,6 +167,7 @@ export function formatScore(line) {
     return line.mate === 0 ? 'Mate' : (line.mate > 0 ? 'M' : '-M') + Math.abs(line.mate);
   }
   const pawns = line.cp / 100;
-  const sign = pawns > 0 ? '+' : '';
-  return sign + pawns.toFixed(1);
+  const text = pawns.toFixed(1);
+  if (Number(text) === 0) return '0.0';
+  return (pawns > 0 ? '+' : '') + text;
 }

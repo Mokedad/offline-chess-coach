@@ -1,4 +1,5 @@
 // Plays whole games and lessons in phone-size frames and checks what happens. Opened from phones.html.
+import { sizeFlows } from './sizes.js';
 const GAME = {
   italian: 'e4 e5 Nf3 Nc6 Bc4 Bc5',
   scholar: 'e4 e5 Bc4 Nc6 Qh5 Nf6',
@@ -181,10 +182,12 @@ export const FLOWS = (S) => [
 ];
 
 export async function run({ many, S, wait, log, only }) {
-  const all = FLOWS(S).filter(([name]) => !only || name.toLowerCase().includes(only.toLowerCase()));
+  const all = [...FLOWS(S), ...sizeFlows(S)].filter(([name]) => !only || name.toLowerCase().includes(only.toLowerCase()));
   let bad = 0;
   // Six phones at a time, so the engines don't starve each other.
   for (let i = 0; i < all.length; i += 6) {
+    // Phones share one storage: the last batch has to be gone before the next one loads its saved game.
+    document.getElementById('row').replaceChildren();
     const batch = all.slice(i, i + 6);
     const phones = await many(batch.map(([, [w, h], saved, opt]) => [w, h, saved, opt]));
     await Promise.all(batch.map(async ([name, , , , play], k) => {

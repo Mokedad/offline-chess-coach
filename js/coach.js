@@ -182,7 +182,20 @@ export function explainMove(fen, uci, prev = null) {
   }
   if (move.piece === 'r' && !castled && fileIsOpen(after, move.to[0]) && !fileIsOpen(before, move.from[0])) facts.push(['Open file', `puts the rook on the open ${move.to[0]}-file`]);
   if (move.piece === 'k' && !castled) facts.push(few(after) ? ['Walks the king in', 'brings the king into the fight'] : ['Moves the king', 'moves the king']);
-  if (!facts.length) facts.push(['New square', `moves the ${piece} to a new square`]);
+  if (!facts.length) {
+    // A quiet move: say what the piece now looks after, or that it can simply reach more from there.
+    const mineNow = attackMap(after, me);
+    const mineOld = attackMap(before, me);
+    const foes = attackMap(after, foe);
+    const guards = [...after].filter(([sq, p]) => p.color === me && p.type !== 'k' && sq !== move.to
+      && (mineNow.get(sq) || []).some((a) => a.from === move.to) && !(mineOld.get(sq) || []).some((a) => a.from === move.from)
+      && ((foes.get(sq) || []).length || !(mineOld.get(sq) || []).length))
+      .sort((a, b) => VALUE[b[1].type] - VALUE[a[1].type])[0];
+    const reach = (map, from) => [...map.values()].filter((list) => list.some((a) => a.from === from)).length;
+    if (guards) facts.push([`Guards the ${NAME[guards[1].type]}`, `guards the ${NAME[guards[1].type]} on ${guards[0]}`]);
+    else if (reach(mineNow, move.to) >= reach(mineOld, move.from) + 2) facts.push(['More room', `gives the ${piece} more room`]);
+    else facts.push(['Quiet move', `steps the ${piece} to ${move.to}`]);
+  }
 
   const [a, b] = facts[0][0] === 'Fork' ? [facts[0]] : facts;
   return { san: move.san, short: a[0], long: `${cap(a[1])}${b ? ` and ${b[1]}` : ''}.` };
@@ -292,7 +305,7 @@ export function verdict(fen, { grade, missedMate }, best, played, prev = null) {
     return `It ${cost} after ${a.reply}. ${better.san} was stronger.`;
   }
   if (b.net >= 1 && b.net > a.net) return b.lost.length ? `${better.san} would have come out ahead.` : `${better.san} would have won ${list(b.won)}.`;
-  if (better.short === 'New square') return `${better.san} was stronger.`;
+  if (better.short === 'Quiet move') return `${better.san} was stronger.`;
   return `${better.san} was stronger: it ${better.long[0].toLowerCase()}${better.long.slice(1)}`;
 }
 
@@ -322,7 +335,7 @@ export function summarise(records) {
 function ideaFrom(short = '') {
   const known = {
     Check: 'give check', Fork: 'attack two pieces at once', 'Even trade': 'make an even trade', 'Open file': 'put a rook on an open file',
-    'Small pawn move': 'make a small pawn move', 'New square': '', Sacrifice: 'give something up to open the game', 'Check and attack': 'give check and attack at once',
+    'Small pawn move': 'make a small pawn move', 'Quiet move': '', 'More room': 'give a piece more room', Sacrifice: 'give something up to open the game', 'Check and attack': 'give check and attack at once',
   };
   if (short in known) return known[short];
   const out = short.match(/^(\w+) comes out$/);
