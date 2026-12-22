@@ -1054,6 +1054,7 @@ function renderHome() {
   else if (n) head = [state.practice ? 'Practice' : `Move ${Math.floor(n / 2) + 1}`, turn, vs, 'Continue'];
   [['home-kicker', head[0]], ['home-title', head[1]], ['home-sub', head[2]], ['continue-btn', head[3]]].forEach(([id, text]) => { $(id).textContent = text; });
   $('home-look').hidden = !over;
+  document.querySelector('[data-level-label]').textContent = `Six levels, now on ${LEVELS[settings.level].label}`;
 
   $('home-tip').textContent = homeTip();
   const day = openingOfTheDay(state.openings);

@@ -171,7 +171,7 @@ export function explainMove(fen, uci, prev = null) {
 
   const home = me === 'w' ? '1' : '8';
   const rank = me === 'w' ? Number(move.to[1]) : 9 - Number(move.to[1]);
-  if ((move.piece === 'n' || move.piece === 'b') && move.from[1] === home && move.to[1] !== home) facts.push([`Brings out the ${piece}`, `brings the ${piece} into the game`]);
+  if ((move.piece === 'n' || move.piece === 'b') && move.from[1] === home && move.to[1] !== home) facts.push([`${cap(piece)} comes out`, `brings the ${piece} into the game`]);
   if (move.piece === 'p' && !move.captured) {
     if (CENTRE.includes(move.to)) facts.push(['Takes the centre', 'puts a pawn in the centre']);
     else if (clearRoad(after, move.to, me) && rank >= 5) facts.push(['Runs for a queen', 'pushes a pawn that nothing blocks from becoming a queen']);
@@ -318,6 +318,19 @@ export function summarise(records) {
 
 // ---------------------------------------------------------------- What to look at now
 
+/** A card's few words turned into something to try: "Attacks the bishop" becomes "attack the bishop". */
+function ideaFrom(short = '') {
+  const known = {
+    Check: 'give check', Fork: 'attack two pieces at once', 'Even trade': 'make an even trade', 'Open file': 'put a rook on an open file',
+    'Small pawn move': 'make a small pawn move', 'New square': '', Sacrifice: 'give something up to open the game', 'Check and attack': 'give check and attack at once',
+  };
+  if (short in known) return known[short];
+  const out = short.match(/^(\w+) comes out$/);
+  if (out) return `bring a ${out[1].toLowerCase()} out`;
+  const verb = short.match(/^(\w+)s\b(.*)$/);
+  return verb ? verb[1].toLowerCase() + verb[2] : '';
+}
+
 /** The one thing worth looking at before this move. `side` is the player being coached and is to move. */
 export function lookAt(game, { candidates = [], showMoves = true, openingPlan = '', openingName = '', danger = null, prize = null } = {}) {
   const side = game.turn();
@@ -347,5 +360,7 @@ export function lookAt(game, { candidates = [], showMoves = true, openingPlan = 
   });
   if (asleep) return `Your ${NAME[map.get(asleep).type]} on ${asleep} is still at home. Find it a job.`;
   if (few(map)) return 'Few pieces left: bring your king in and push your free pawns.';
+  const ideas = [...new Set(candidates.map((c) => ideaFrom(c.short)).filter(Boolean))].slice(0, 2);
+  if (ideas.length) return `Ideas here: ${ideas.join(', or ')}.`;
   return 'Look for checks first, then captures, then threats.';
 }

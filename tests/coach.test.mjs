@@ -33,7 +33,7 @@ test('risky squares are the ones that lose material', () => {
 
 test('moves are explained by what they do on the board', () => {
   assert.equal(explainMove(START, 'e2e4').short, 'Takes the centre');
-  assert.equal(explainMove(START, 'g1f3').short, 'Brings out the knight');
+  assert.equal(explainMove(START, 'g1f3').short, 'Knight comes out');
   assert.equal(explainMove(after('e4 e5 Nf3 a6').fen(), 'f3e5').short, 'Wins a pawn');
   assert.equal(explainMove(after('e4 e5 Bc4 Nc6 Qh5 Nf6').fen(), 'h5f7').short, 'Checkmate');
   assert.equal(explainMove(after('e4 e5 Nf3 Nc6 Bc4 Bc5').fen(), 'e1g1').short, 'Castles');
@@ -71,6 +71,12 @@ test('the tip points at danger, and at mate when the engine has seen one', () =>
   assert.match(lookAt(g, { candidates: [{ to: 'e5', san: 'Nxe5' }], showMoves: false }), /\./);
   assert.match(lookAt(after('e4 e5 Bc4 Nc6 Qh5 Nf6'), { candidates: [{ to: 'f7', san: 'Qxf7#', mate: 1 }] }), /Qxf7#/);
   assert.match(lookAt(after('e4 e5 Bc4 Nc6 Qh5 Nf6'), { candidates: [{ to: 'f7', san: 'Qxf7#', mate: 1 }], showMoves: false }), /checkmate here/);
+});
+
+test('without danger or a prize the tip gives ideas taken from the best moves', () => {
+  const g = after('e4 e5 Nf3 Nc6');
+  assert.equal(lookAt(g, { candidates: [{ to: 'c3', san: 'Nc3', short: 'Knight comes out' }, { to: 'd4', san: 'd4', short: 'Attacks the pawn' }, { to: 'b5', san: 'Bb5', short: 'New square' }] }),
+    'Ideas here: bring a knight out, or attack the pawn.');
 });
 
 test('the engine grades a move against the best one', async () => {
