@@ -761,6 +761,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .card .why { -webkit-line-clamp: 2; line-height: 1.1; }
 }
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 600px) {
+  .pt-wrap { padding-left: 10px; } .pt-scene { transform: translateX(24px); } .pt-legal { max-width: 165px; }
+  .card { grid-template-columns: 15px minmax(0, 1fr); } .card-pc { width: 15px; height: 21px; } .card .san { font-size: 0.82rem; }
   .act { grid-auto-flow: row; gap: 0; }
   .step .lv-name { font-size: 0.56rem; }
   .rv-nav { gap: 4px; } .rv-nav .btn { padding: 4px 2px; font-size: 0.72rem; line-height: 1.1; white-space: normal; }
