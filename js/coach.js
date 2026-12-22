@@ -131,7 +131,7 @@ export function explainMove(fen, uci, prev = null) {
   if (move.captured) {
     const net = captureNet(fen, uci);
     const what = NAME[move.captured];
-    if (prev && prev.captured && prev.to === move.to) facts.push([`Takes back`, `takes back the ${what}`]);
+    if (prev && prev.captured && prev.to === move.to) facts.push([`Takes back`, `takes the ${what} back`]);
     else if (net >= VALUE[move.captured]) facts.push([`Wins a ${what}`, `wins a ${what}`]);
     else if (net > 0) facts.push(['Wins material', `takes the ${what} and comes out ahead`]);
     else if (net === 0) facts.push([VALUE[move.captured] === VALUE[move.piece] && move.captured === move.piece ? `Trades ${what}s` : 'Even trade', move.captured === move.piece ? `trades ${what}s` : `trades the ${piece} for the ${what}`]);
