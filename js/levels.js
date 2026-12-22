@@ -7,9 +7,9 @@ export const LEVELS = {
   novice: { label: 'Novice', piece: 'wP', sees: 'Sees 1 move', skill: 0, depth: 1, blunder: 0.2 },
   easy: { label: 'Easy', piece: 'wN', sees: 'Sees 2 moves', skill: 4, depth: 2, blunder: 0.05 },
   normal: { label: 'Normal', piece: 'wB', sees: 'Sees 3 moves', skill: 9, depth: 3, blunder: 0 },
-  intermediate: { label: 'Intermediate', piece: 'bR', sees: 'Up to 5 moves', skill: 14, depth: 5, movetime: 1500, blunder: 0 },
-  advanced: { label: 'Advanced', piece: 'bQ', sees: 'Up to 8 moves', skill: 18, depth: 8, movetime: 2000, blunder: 0 },
-  master: { label: 'Chess Master', piece: 'bK', sees: 'As far as it can', skill: 20, depth: 64, movetime: 3000, blunder: 0 },
+  intermediate: { label: 'Intermediate', short: 'Inter', piece: 'bR', sees: 'Up to 5 moves', skill: 14, depth: 5, movetime: 1500, blunder: 0 },
+  advanced: { label: 'Advanced', short: 'Adv', piece: 'bQ', sees: 'Up to 8 moves', skill: 18, depth: 8, movetime: 2000, blunder: 0 },
+  master: { label: 'Chess Master', short: 'Master', piece: 'bK', sees: 'As far as it can', skill: 20, depth: 64, movetime: 3000, blunder: 0 },
 };
 export const LEVEL_KEYS = Object.keys(LEVELS);
 export const nextLevel = (key) => LEVEL_KEYS[LEVEL_KEYS.indexOf(key) + 1] || null;
@@ -33,7 +33,7 @@ export function renderClimb(box, { current, suggest = null, beaten = {}, onPick,
     const img = make('img');
     img.src = `pieces/${lv.piece}.png`;
     img.alt = '';
-    b.append(img, make('span', 'lv-name', key === 'master' && !big ? 'Master' : key === 'intermediate' && !big ? 'Inter' : lv.label));
+    b.append(img, make('span', 'lv-name', big ? lv.label : lv.short || lv.label));
     if (big) b.append(make('span', 'lv-sub', wins ? `Beaten ${wins} time${wins === 1 ? '' : 's'}` : lv.sees));
     if (wins) { b.classList.add('beaten'); b.append(tick()); }
     if (key === current) b.classList.add('on');

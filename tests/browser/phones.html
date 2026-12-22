@@ -21,6 +21,7 @@ async function add(w,h,saved,opt={}){
   W.addEventListener('unhandledrejection',e=>log('REJECT',String(e.reason)));
   const o={f,W,D,errs:[],$:s=>D.querySelector(s),$$:s=>[...D.querySelectorAll(s)],tap(s){const n=typeof s==='string'?D.querySelector(s):s;if(!n){log('no',s);return}n.click()}};
   o.app=await W.eval("import('"+new URL('../../js/app.js',location).href+"')");F.push(o);
+  for(let i=0;i<80&&!o.app.state.openings.length;i++)await wait(50);await wait(80); // it saves once while starting: let that pass before the next phone loads
   if(!opt.intro){for(let i=0;i<80&&D.getElementById('mk-intro');i++)await wait(150);await wait(600);
     if(!opt.title){o.tap('#playtitle');await wait(700)}}
   return o;

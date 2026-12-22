@@ -261,7 +261,7 @@ export function createLearn(ctx) {
     $('step-next').disabled = step >= total;
     $('step-run').querySelector('use').setAttribute('href', lesson.running ? '#i-pause' : '#i-run');
     $('step-run').setAttribute('aria-label', lesson.running ? 'Pause' : 'Play the moves');
-    $('detail-drill').textContent = drill ? (drill.done ? 'Once more' : 'Show me the moves') : 'Try it yourself';
+    $('detail-drill').textContent = drill ? (drill.done ? 'Once more' : 'Show me') : 'Try it yourself';
     $('detail-tick').hidden = !learned.has(keyOf(o));
   }
 
