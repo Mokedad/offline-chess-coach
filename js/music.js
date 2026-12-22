@@ -152,8 +152,8 @@ export function createMusic(win = globalThis.window) {
   }
 
   return {
-    /** Allow the music to start; it begins on the next tap (or now, inside a tap). */
-    allow() { allowed = true; },
+    /** Allow the music and start it now. Where the browser holds sound back, the first touch lets it through. */
+    allow() { allowed = true; if (enabled) start(); },
     setEnabled(on) {
       enabled = Boolean(on);
       if (!enabled) stop();

@@ -7,7 +7,7 @@ import { notesFor } from './opening-notes.js';
 import { describeMove } from './move-notes.js';
 import { MONETIZATION } from './monetization-config.js';
 import { createMonetization, whenDeviceReady } from './monetization.js';
-import { capturedPieces, recordCoachMove } from './game-extras.js';
+import { capturedPieces, recordCoachMove, coachSummary } from './game-extras.js';
 import { createSounds } from './sound.js';
 import { createHaptics } from './haptics.js';
 import { createMusic } from './music.js';
@@ -126,6 +126,7 @@ function recordResult() {
   });
   state.stats = addGame(state.stats, outcome, state.coachRecords);
   state.recorded = true;
+  juiceResult(outcome);
   try {
     localStorage.setItem(STATS_KEY, JSON.stringify(state.stats));
   } catch (err) {
@@ -323,6 +324,7 @@ function playMove(from, to, promotion) {
   if (!move) return;
   if (state.settings.mode === '1p') {
     state.coachRecords = recordCoachMove(state.coachRecords, ply, state.candidates, move.from + move.to + (move.promotion || ''));
+    juiceCoach(move, state.candidates.findIndex((c) => c.uci === move.from + move.to + (move.promotion || '')), state.candidates.length > 0);
   }
   playMoveSound(move);
   state.lastMove = { from: move.from, to: move.to };
@@ -744,6 +746,7 @@ function resign() {
 }
 
 function playMoveSound(move) {
+  juiceMove(move);
   const ending = state.game.isCheckmate() || state.game.isDraw();
   if (haptics) haptics.tap(ending ? 'heavy' : (move.captured || state.game.isCheck()) ? 'medium' : 'light');
   if (!sounds) return;
@@ -799,6 +802,7 @@ function applyTheme() {
  */
 let nextTimer = null;
 function offerNextGame(delay) {
+  if (window.MokeJuice && state.settings.mode === '1p') delay = Math.max(delay, 2600);
   if (state.nextOffered || !gameOver()) return;
   state.nextOffered = true;
   clearTimeout(nextTimer);
@@ -976,6 +980,8 @@ function renderHome() {
     $('home-sub').textContent = vs;
     $('continue-btn').textContent = 'Continue game';
   }
+  const dayPick = openingOfTheDay();
+  if (dayPick >= 0) $('day-name').textContent = state.openings[dayPick].n.split(':')[0];
   const st = state.stats;
   $('stat-played').textContent = String(st.played);
   $('stat-wins').textContent = String(st.wins);
@@ -985,8 +991,63 @@ function renderHome() {
     || 'Finish a game against the computer to see how often you find the coach\'s top moves.';
 }
 
+/** One opening a day, the same all day, picked from the ones the coach has notes for. */
+function openingOfTheDay() {
+  const list = state.openings || [];
+  const good = [];
+  for (let i = 0; i < list.length; i++) if (list[i].m.length >= 5 && list[i].m.length <= 12 && notesFor(list[i].n)) good.push(i);
+  if (!good.length) return -1;
+  const d = new Date();
+  const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+  return good[(day * 7919) % good.length];
+}
+
+/** The famous openings as picture tiles: tap one to see all of its lines. */
+const FAMOUS = [['Italian Game', 'e4 e5 Nf3 Nc6 Bc4'], ['Ruy Lopez', 'e4 e5 Nf3 Nc6 Bb5'], ['Sicilian Defense', 'e4 c5'], ['French Defense', 'e4 e6 d4 d5'],
+  ['Caro-Kann Defense', 'e4 c6 d4 d5'], ['Queen\'s Gambit', 'd4 d5 c4'], ['London System', 'd4 d5 Bf4'], ['King\'s Indian Defense', 'd4 Nf6 c4 g6 Nc3 Bg7']];
+function renderFamous() {
+  const box = $('fam');
+  if (box.childElementCount) return;
+  for (const [name, line] of FAMOUS) {
+    const b = document.createElement('button');
+    b.className = 'fam-t';
+    const holder = document.createElement('div');
+    holder.className = 'board mini';
+    const label = document.createElement('span');
+    label.textContent = name.replace(' Defense', '');
+    b.append(holder, label);
+    b.addEventListener('click', () => {
+      const input = $('opening-search');
+      input.value = name;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    box.append(b);
+    const g = new Chess();
+    line.split(' ').forEach((m) => g.move(m));
+    const last = g.history({ verbose: true }).slice(-1)[0];
+    new BoardView(holder, { onSquare: () => {}, onArrow: () => {} }).render({ pieces: pieceMap(g), flipped: false, selected: null, targets: new Set(),
+      last: { from: last.from, to: last.to }, check: null, threatened: [], capturable: [], enemyControlled: new Set(), showEnemy: false, arrows: [], selectedArrow: null });
+  }
+}
+
+function syncMusicChip() {
+  $('music-chip').setAttribute('aria-pressed', String(!!state.settings.music));
+}
+
 function bindHome() {
   $('continue-btn').addEventListener('click', () => showView('play'));
+  $('music-chip').addEventListener('click', () => {
+    state.settings.music = !state.settings.music;
+    save();
+    if (music) music.setEnabled(state.settings.music);
+    syncMusicChip();
+  });
+  $('day-opening').addEventListener('click', () => {
+    const i = openingOfTheDay();
+    if (i < 0) return;
+    showView('openings');
+    showOpeningDetail(i);
+  });
   // Play the computer opens the level menu; Play a friend starts straight away.
   document.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.quick === '1p') openLevels();
@@ -1001,11 +1062,13 @@ function closeModal(id) { $(id).hidden = true; }
 // ---------- Openings view ----------
 
 function renderOpeningList() {
+  renderFamous();
+  $('fam').hidden = $('opening-search').value.trim() !== '';
   const list = $('opening-list');
   list.replaceChildren();
-  const results = searchOpenings(state.openings, state.openingsQuery, 1000);
+  const results = searchOpenings(state.openings, state.openingsQuery, 1e5);
   const shown = results.slice(0, state.openingsShown);
-  $('opening-count').textContent = `${results.length} line${results.length === 1 ? '' : 's'}`;
+  $('opening-count').textContent = `${results.length.toLocaleString('en-AU')} line${results.length === 1 ? '' : 's'}`;
   for (const opening of shown) {
     const li = document.createElement('button');
     li.className = 'opening-row';
@@ -1179,6 +1242,7 @@ function bindPlay() {
     state.settings.music = $('music-on').checked;
     save();
     if (music) music.setEnabled(state.settings.music);
+    syncMusicChip();
   });
   $('notes-item').addEventListener('click', () => { closeModal('more'); openModal('notes'); });
   $('undo-btn').addEventListener('click', undo);
@@ -1228,7 +1292,7 @@ function startEngine() {
 /** The MOKE Apps intro (js/moke-kit.js): pause, star, star lights up, fades into the app.
  *  It plays in full with no skip, waits for loading (max 6 s), then the app settles in underneath. */
 function runIntro(loaded) {
-  const done = () => { introGone = true; if (music) music.allow(); showPlayTitle(); }; // the music starts on the next tap
+  const done = () => { introGone = true; if (music) music.allow(); showPlayTitle(); }; // the music starts straight away
   if (!window.MokeKit) { done(); return; }
   window.MokeKit.intro({ ready: loaded }).then(done);
 }
@@ -1238,6 +1302,7 @@ function showPlayTitle() {
   const title = $('playtitle');
   if (!title) return;
   title.classList.add('on');
+  if (window.ChessScene) window.ChessScene.play();
   const ready = Date.now() + 450;
   let started = false;
   const play = (e) => {
@@ -1245,13 +1310,77 @@ function showPlayTitle() {
     started = true;
     if (e) e.preventDefault();
     title.classList.add('out'); // stops catching touches at once
-    setTimeout(() => title.remove(), 500);
+    setTimeout(() => { if (window.ChessScene) window.ChessScene.stop(); title.remove(); }, 500);
   };
   title.addEventListener('click', play);
   document.addEventListener('keydown', function onKey(e) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     play(e);
     if (started) document.removeEventListener('keydown', onKey);
+  });
+}
+
+// ---------- Game feel (MOKE juice): coach streaks with a rising pitch, capture bursts, a high-note ending ----------
+const J = () => window.MokeJuice;
+const PIECE_PTS = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+let coachRun = null;
+function sqCenter(sq) {
+  const n = document.querySelector('#board [data-sq="' + sq + '"]');
+  return n ? J().center(n) : [innerWidth / 2, innerHeight / 2];
+}
+function juiceMove(move) {
+  if (!J()) return;
+  const [x, y] = sqCenter(move.to);
+  if (move.captured) {
+    J().burst(x, y, { n: 10 + PIECE_PTS[move.captured] * 2, kind: 'dot', colors: ['#f6e6c4', '#c99f6a', '#ffc629', '#ffffff'], power: 0.8 });
+    if (state.settings.mode === '1p' && move.color === humanColor()) J().float(x, y - 10, '+' + PIECE_PTS[move.captured], '#ffd34a');
+  }
+  if (state.game.isCheck()) J().shake(document.querySelector('.board-wrap'), 4, 220);
+  if (state.game.isCheckmate()) J().hitstop(120);
+}
+function juiceCoach(move, rank, analysed) {
+  if (!J() || !analysed) return;
+  if (!coachRun) coachRun = J().riser(5);
+  const [x, y] = sqCenter(move.to);
+  if (rank >= 0) {
+    // each coach move in a row pops a step higher; five in a row plays the level-change sound
+    const levelled = coachRun.hit(x, y);
+    J().float(x, y - 28, rank === 0 ? 'Best move!' : 'Top ' + (rank + 1), rank === 0 ? '#ffd34a' : '#ffffff');
+    J().done(1, x, y);
+    if (levelled) J().toast(J().icon('flame', 22) + '<span>5 coach moves in a row. Sharp!</span>');
+    J().surprise(x, y);
+  } else {
+    coachRun.reset();
+  }
+}
+function juiceResult(outcome) {
+  if (!J()) return;
+  const sum = coachSummary(state.coachRecords, state.game.history().length);
+  if (outcome === 'win') J().high({ title: 'You won!', line: sum || 'Clean finish.', next: 'Next: try one level up', icon: 'crown' });
+  else if (outcome === 'draw') J().high({ title: 'A hard-fought draw', line: sum || 'Nobody broke through.', next: 'Next: play it again for the win', icon: 'medal', quiet: true });
+  else J().high({ title: 'Good fight', line: sum || 'Every game makes the next one easier.', next: 'Next: the coach can show the turning point', icon: 'bulb', quiet: true });
+}
+function startJuice() {
+  if (!J()) return;
+  J().init({
+    app: 'chess', greet: false,
+    cardZone: 'top', topGap: 64,
+    pill: { top: 'calc(env(safe-area-inset-top) + 10px)', right: '12px', hideWhen: () => !!document.getElementById('playtitle') },
+    goal: 6, goalWord: 'coach moves',
+    teaser: 'Every coach move you find fills today\'s ring.',
+    items: [['crown', 'Gold crown'], ['medal', 'Champion medal'], ['diamond', 'Blue diamond'], ['bulb', 'Bright idea'], ['owl', 'Wise owl'], ['swords', 'Crossed swords'], ['trophy', 'Golden trophy'], ['dragon', 'Rare dragon']],
+    sound: () => !sounds || sounds.enabled,
+    tapSkip: '#board, .board',
+    // surprises show under the board, never over it, so they don't get in the way of the game
+    giftAt: () => {
+      const b = document.querySelector('#play-view:not([hidden]) .board-wrap'); if (!b) return null;
+      const r = b.getBoundingClientRect();
+      // sideways: the board fills the height, so the find sits in the right-hand column above the controls
+      if (innerWidth > innerHeight) { const a = document.querySelector('#play-view .actions'), ar = a ? a.getBoundingClientRect() : null; return [(r.right + innerWidth) / 2, ar ? ar.top - 60 : innerHeight - 140]; }
+      return [r.left + r.width / 2, Math.min(innerHeight - 70, r.bottom + 10)];
+    },
+    // sideways: cards and notes line up over the right-hand column, never over the board
+    edgeX: () => { if (innerWidth <= innerHeight) return null; const b = document.querySelector('#play-view:not([hidden]) .board-wrap'); if (!b) return null; const r = b.getBoundingClientRect(); return (r.right + innerWidth) / 2; },
   });
 }
 
@@ -1292,10 +1421,12 @@ async function init() {
   applyTheme();
   sounds = createSounds();
   sounds.setEnabled(state.settings.sound);
+  startJuice();
   haptics = createHaptics();
   haptics.setEnabled(state.settings.haptics);
   music = createMusic();
   music.setEnabled(state.settings.music);
+  syncMusicChip();
   if (introGone) music.allow();
   startEngine();
   whenDeviceReady().then(() => money.start()).catch((err) => console.warn('[Money]', err));

@@ -2,7 +2,7 @@
 <html lang="en" data-mk-intro="manual">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#b77c4a">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1f1610">
   <meta name="description" content="Offline chess coach: play the computer and get the top 3 moves, threats and opening names after every move.">
@@ -11,14 +11,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Chess Coach">
   <title>Chess Coach</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Chess Coach by MOKE Apps">
   <meta property="og:description" content="Play the computer and see the top 3 moves, threats and opening names after every move. Works offline.">
   <meta property="og:image" content="assets/icons/apple-touch-icon.png">
   <meta name="twitter:card" content="summary">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/moke-kit.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -49,20 +49,24 @@
   <!-- MOKE Apps intro: made by js/moke-kit.js (plays in full, no skip) -->
   <script src="js/moke-kit.js"></script>
   <script src="js/moke-icons.js"></script>
+  <script src="js/moke-juice.js"></script>
+  <script src="js/title-scene.js"></script>
 
 
   <!-- ================= TITLE SCREEN: tap to play ================= -->
   <div id="playtitle" class="pt" role="button" tabindex="0" aria-label="Chess Coach. Tap to play">
     <div class="pt-wrap">
-      <div class="pt-pieces" aria-hidden="true"><img src="pieces/wN.png" alt=""><img src="pieces/bK.png" alt=""></div>
       <h2 class="pt-logo">Chess <b>Coach</b></h2>
       <p class="pt-tag">Play, learn the openings, get better every game</p>
       <p class="pt-tap">TAP TO PLAY</p>
-      <p class="pt-tag mkl-agree" style="font-size:12px;opacity:.75;margin-top:14px">By playing you agree to the Terms and Privacy Policy. Swipe down from the top to read them.</p>
+      <p class="pt-legal">By playing you agree to the Terms and Privacy Policy. Swipe down from the top to read them.</p>
     </div>
+    <div class="pt-scene" id="pt-scene" aria-hidden="true"></div>
   </div>
+  <script>ChessScene.build(document.getElementById('pt-scene'))</script>
 
   <header class="topbar">
+    <button id="music-chip" class="music-chip" aria-label="Music" aria-pressed="true"><svg><use href="#i-music"/></svg></button>
     <div class="title-wrap">
       <h1 id="view-title">Chess Coach</h1>
       <p id="opening-name" class="opening-line" hidden>Starting position</p>
@@ -78,12 +82,14 @@
           <p id="home-kicker" class="kicker">Your game</p>
           <h2 id="home-title" class="hero-title">Ready when you are</h2>
           <p id="home-sub" class="muted small"></p>
+          <button id="continue-btn" class="btn primary">Continue game</button>
         </div>
       </div>
-      <button id="continue-btn" class="btn primary big">Continue game</button>
       <div class="quick">
-        <button class="tile" data-quick="1p"><svg><use href="#i-play"/></svg><span class="tile-title">Play the computer</span><span class="tile-sub" data-level-label>Normal</span></button>
-        <button class="tile" data-quick="2p"><svg><use href="#i-plus"/></svg><span class="tile-title">Play a friend</span><span class="tile-sub">Same phone</span></button>
+        <button class="tile t-pc" data-quick="1p"><span class="tile-art" aria-hidden="true"><img src="pieces/bK.png" alt=""><img src="pieces/wQ.png" alt=""></span><span class="tile-title">Play the computer</span><span class="tile-sub" data-level-label>Normal</span></button>
+        <button class="tile t-fr" data-quick="2p"><span class="tile-art" aria-hidden="true"><img src="pieces/wN.png" alt=""><img class="flip" src="pieces/bN.png" alt=""></span><span class="tile-title">Play a friend</span><span class="tile-sub">Same phone</span></button>
+        <button class="tile t-op" data-go="openings"><span class="tile-art" aria-hidden="true"><img src="pieces/wP.png" alt=""><img src="pieces/wB.png" alt=""><img src="pieces/wP.png" alt=""></span><span class="tile-title">Openings</span><span class="tile-sub">3,865 lines to learn</span></button>
+        <button class="tile t-day" id="day-opening"><span class="tile-art" aria-hidden="true"><img src="pieces/bR.png" alt=""><img src="pieces/bB.png" alt=""></span><span class="tile-title">Opening of the day</span><span class="tile-sub" id="day-name">A new one every day</span></button>
       </div>
       <h3 class="section-head">Your stats</h3>
       <div class="stats">
@@ -93,8 +99,6 @@
         <div class="stat"><span id="stat-losses" class="stat-num">0</span><span class="stat-label">Losses</span></div>
       </div>
       <p id="stat-coach" class="muted small stat-note">Finish a game against the computer to see how often you find the coach's top moves.</p>
-      <h3 class="section-head">Learn</h3>
-      <button class="row-link" data-go="openings"><svg><use href="#i-learn"/></svg><span><strong>Openings</strong><span class="muted small">3,865 named lines to step through and play</span></span><svg class="chev"><use href="#i-chevron"/></svg></button>
     </section>
 
     <!-- ================= PLAY ================= -->
@@ -147,6 +151,7 @@
       <div id="opening-list-wrap">
         <section class="panel">
           <input id="opening-search" class="search" type="search" placeholder="Search e.g. Sicilian, Najdorf, B90" autocomplete="off">
+          <div id="fam" class="fam"></div>
           <p id="opening-count" class="muted small"></p>
           <div id="opening-list" class="opening-list"></div>
           <button id="opening-more" class="btn wide" hidden>Show more</button>
@@ -247,12 +252,12 @@
         <h2 id="levels-title">Play the computer</h2>
         <button id="side-chip" class="side-chip" aria-label="You play White"><img src="pieces/wK.png" alt=""><span>White</span></button>
       </div>
-      <button class="menu-item" data-level-start="novice"><span>Novice</span></button>
-      <button class="menu-item" data-level-start="easy"><span>Easy</span></button>
-      <button class="menu-item" data-level-start="normal"><span>Normal</span></button>
-      <button class="menu-item" data-level-start="intermediate"><span>Intermediate</span></button>
-      <button class="menu-item" data-level-start="advanced"><span>Advanced</span></button>
-      <button class="menu-item" data-level-start="master"><span>Chess Master</span></button>
+      <button class="menu-item lv" data-level-start="novice"><img src="pieces/wP.png" alt=""><span>Novice</span></button>
+      <button class="menu-item lv" data-level-start="easy"><img src="pieces/wN.png" alt=""><span>Easy</span></button>
+      <button class="menu-item lv" data-level-start="normal"><img src="pieces/wB.png" alt=""><span>Normal</span></button>
+      <button class="menu-item lv" data-level-start="intermediate"><img src="pieces/bR.png" alt=""><span>Intermediate</span></button>
+      <button class="menu-item lv" data-level-start="advanced"><img src="pieces/bQ.png" alt=""><span>Advanced</span></button>
+      <button class="menu-item lv" data-level-start="master"><img src="pieces/bK.png" alt=""><span>Chess Master</span></button>
     </div>
   </div>
 

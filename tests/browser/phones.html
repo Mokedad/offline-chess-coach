@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8"><title>Phone frames</title>
+<!-- Test bench: the app in phone-size frames, side by side. Type a script and press Run; it gets the frames as F.
+     add(w, h, saved) opens one, F[i].app is the app's module, F[i].$ finds an element in it. -->
+<style>body{margin:0;background:#8a8f98;font:13px/1.4 system-ui}#row{display:flex;gap:14px;padding:8px;align-items:flex-start;flex-wrap:wrap}
+iframe{border:0;background:#fff;border-radius:18px;flex:none}#bar{display:flex;gap:6px;padding:6px 8px 0}textarea{flex:1;height:26px;font:12px ui-monospace,monospace}pre{margin:0 8px;white-space:pre-wrap;color:#fff;font-size:12px}</style>
+<div id="bar"><textarea id="code" aria-label="Script"></textarea><button id="run">Run</button><b id="st">idle</b></div>
+<pre id="out"></pre><div id="row"></div>
+<script>
+const F=[],row=document.getElementById('row'),out=document.getElementById('out'),st=document.getElementById('st');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const log=(...a)=>{out.textContent+=a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ')+'\n'};
+const KEY='offline-chess-coach:v1';
+async function add(w,h,saved,opt={}){
+  for(const k of Object.keys(localStorage))localStorage.removeItem(k);
+  if(saved)localStorage.setItem(KEY,JSON.stringify(saved));
+  for(const [k,v] of Object.entries(opt.store||{}))localStorage.setItem(k,JSON.stringify(v));
+  const f=document.createElement('iframe');f.width=w;f.height=h;f.src='../../index.html';row.append(f);
+  await new Promise(r=>f.onload=r);const W=f.contentWindow,D=f.contentDocument;
+  W.addEventListener('error',e=>log('ERROR',e.message,e.filename,e.lineno));
+  W.addEventListener('unhandledrejection',e=>log('REJECT',String(e.reason)));
+  const o={f,W,D,errs:[],$:s=>D.querySelector(s),$$:s=>[...D.querySelectorAll(s)],tap(s){const n=typeof s==='string'?D.querySelector(s):s;if(!n){log('no',s);return}n.click()}};
+  o.app=await W.eval("import('"+new URL('../../js/app.js',location).href+"')");F.push(o);
+  if(!opt.intro){for(let i=0;i<80&&D.getElementById('mk-intro');i++)await wait(150);await wait(600);
+    if(!opt.title){o.tap('#playtitle');await wait(700)}}
+  return o;
+}
+function clear(){F.length=0;row.replaceChildren();out.textContent=''}
+document.getElementById('run').onclick=async()=>{st.textContent='running';try{const r=await (0,eval)('(async()=>{'+document.getElementById('code').value+'})()');if(r!==undefined)log(r)}catch(e){log('SCRIPT',String(e),e.stack||'')}st.textContent='done'};
+</script>
