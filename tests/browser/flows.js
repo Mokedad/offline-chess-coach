@@ -1,5 +1,6 @@
 // Plays whole games and lessons in phone-size frames and checks what happens. Opened from phones.html.
 import { sizeFlows } from './sizes.js';
+import { heightFlows } from './heights.js';
 const GAME = {
   italian: 'e4 e5 Nf3 Nc6 Bc4 Bc5',
   scholar: 'e4 e5 Bc4 Nc6 Qh5 Nf6',
@@ -182,7 +183,7 @@ export const FLOWS = (S) => [
 ];
 
 export async function run({ many, S, wait, log, only }) {
-  const all = [...FLOWS(S), ...sizeFlows(S)].filter(([name]) => !only || name.toLowerCase().includes(only.toLowerCase()));
+  const all = [...FLOWS(S), ...sizeFlows(S), ...heightFlows(S)].filter(([name]) => !only || name.toLowerCase().includes(only.toLowerCase()));
   let bad = 0;
   // Six phones at a time, so the engines don't starve each other.
   for (let i = 0; i < all.length; i += 6) {

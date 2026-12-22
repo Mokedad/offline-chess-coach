@@ -1,12 +1,12 @@
 // Grades one move with the engine: the best move against the one played, searched side by side.
-import { gradeMove, verdict, winChance, explainMove } from './coach.js';
+import { gradeMove, verdict, winChance, explainMove, replyTo } from './coach.js';
 
 const worth = (line) => (line.mate !== undefined ? (line.mate > 0 ? 1e5 - line.mate : -1e5 - line.mate) : line.cp);
 
 /**
  * @param engine CoachEngine
  * @param o { fen, uci, ply, lines: engine lines already found for this position, ms per search, prev: the move before }
- * @returns a record { ply, uci, san, grade, drop, missedMate, before, after, bestUci, bestSan, text }, or null if stopped.
+ * @returns a record { ply, uci, san, grade, drop, missedMate, before, after, bestUci, bestSan, allows, reply, text }, or null if stopped.
  *   before and after are White's winning chance (0 to 100) before and after the move.
  */
 export async function judge(engine, { fen, uci, ply = 0, lines = null, ms = 450, prev = null }) {
@@ -45,6 +45,8 @@ export async function judge(engine, { fen, uci, ply = 0, lines = null, ms = 450,
     after: forWhite(played),
     bestUci: best.uci,
     bestSan: explainMove(fen, best.uci, prev).san,
+    allows: played.mate < 0 ? -played.mate : 0, // the checkmate this move let the other side have, in moves
+    reply: replyTo(fen, played),
     text: verdict(fen, graded, best, played, prev),
   };
 }

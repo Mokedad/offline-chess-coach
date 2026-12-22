@@ -95,7 +95,7 @@ export function createReview(ctx) {
     turn.hidden = total === 0;
     const t = sum.turning;
     $('end-dot').className = `g-dot ${t ? GRADES[t.grade].tone : 'good'}`;
-    $('end-say').textContent = t ? `${moveNo(t.ply)} ${t.san}: ${t.text}`
+    $('end-say').textContent = t ? `${moveNo(t.ply)} ${t.san}: ${inShort(t)}`
       : left ? `Checking your moves, ${total - left} of ${total}` : solo ? 'No slips in this game. Well played.' : 'No slips from either of you.';
 
     const again = Boolean(state.practice);
@@ -112,6 +112,32 @@ export function createReview(ctx) {
       ctx.sideChip($('end-side'));
     }
   }
+
+  // Records saved before a checkmate was counted still say so in words.
+  const allowedMate = (rec) => rec.allows || (/force checkmate/.test(rec.text) ? 1 : 0);
+
+  /** True when the other side had something good after this slip and didn't play it, so the chance came back. */
+  function letOff(rec) {
+    if (rec.grade !== 'slip' && rec.grade !== 'blunder') return false;
+    const { moves } = track();
+    const next = moves[rec.ply + 1];
+    if (!next || next.san === rec.reply) return false;
+    const white = rec.ply % 2 === 0;
+    const mineAt = (v) => (white ? v : 100 - v);
+    const later = recordAt(rec.ply + 2);
+    if (later) return mineAt(later.before) >= mineAt(rec.after) + 15;
+    return state.game.isCheckmate() && moves.length === rec.ply + 3;
+  }
+
+  const foeOf = (rec) => (rec.ply % 2 ? 'White' : 'Black');
+
+  /** The slip in one line for the result: when the other side never took the chance, say that too. */
+  function inShort(rec) {
+    if (allowedMate(rec) && letOff(rec)) return `${foeOf(rec)} had a forced checkmate here and missed it. ${rec.bestSan} was safer.`;
+    return rec.text;
+  }
+
+  const inFull = (rec) => (letOff(rec) ? `${rec.text} ${foeOf(rec)} missed it.` : rec.text);
 
   const moveNo = (ply) => `${Math.floor(ply / 2) + 1}${ply % 2 ? '...' : '.'}`;
 
@@ -189,7 +215,7 @@ export function createReview(ctx) {
     $('rv-move').textContent = m ? `${moveNo(ply - 1)} ${m.san}` : 'The first move';
     const p = moves[ply - 2];
     $('rv-say').textContent = !m ? 'Step through the game, or drag along the graph.'
-      : rec ? rec.text : explainMove(fens[ply - 1], m.from + m.to + (m.promotion || ''), p ? { to: p.to, captured: p.captured } : null).long;
+      : rec ? inFull(rec) : explainMove(fens[ply - 1], m.from + m.to + (m.promotion || ''), p ? { to: p.to, captured: p.captured } : null).long;
     $('rv-prev').disabled = ply === 0;
     $('rv-next').disabled = ply === moves.length;
     const n = slips().length;

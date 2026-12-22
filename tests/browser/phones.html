@@ -21,6 +21,8 @@ async function add(w,h,saved,opt={}){
   const own={...localStorage},SP=W.Storage.prototype;SP.getItem=k=>k in own?own[k]:null;SP.setItem=(k,v)=>{own[k]=String(v)};
   W.addEventListener('error',e=>log('ERROR',e.message,e.filename,e.lineno));
   W.addEventListener('unhandledrejection',e=>log('REJECT',String(e.reason)));
+  // opt.safe: the phone's own edges [top, right, bottom, left], which a frame on a desktop doesn't have.
+  if(opt.safe)['--sat','--sar','--sab','--sal'].forEach((n,i)=>D.documentElement.style.setProperty(n,opt.safe[i]+'px'));
   const o={f,W,D,errs:[],$:s=>D.querySelector(s),$$:s=>[...D.querySelectorAll(s)],tap(s){const n=typeof s==='string'?D.querySelector(s):s;if(!n){log('no',s);return}n.click()}};
   o.app=await W.eval("import('"+new URL('../../js/app.js',location).href+"')");F.push(o);
   for(let i=0;i<80&&!o.app.state.openings.length;i++)await wait(50);await wait(80);

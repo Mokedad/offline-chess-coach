@@ -288,6 +288,21 @@ export function lineMaterial(fen, pv) {
 const a_ = (t) => `a ${NAME[t]}`;
 const list = (types) => (types.length === 1 ? a_(types[0]) : `${a_(types[0])} and ${types.length === 2 ? a_(types[1]) : 'more'}`);
 
+/** The other side's answer to a move, from the engine line that starts with it. */
+export function replyTo(fen, { pv = [] }) {
+  if (pv.length < 2) return '';
+  const game = new Chess(fen);
+  const go = (uci) => game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+  try { return go(pv[0]) && (go(pv[1]) || {}).san || ''; } catch { return ''; }
+}
+
+/** What a move allowed: how soon the checkmate comes and the move that starts it. */
+function letsMate(foe, n, reply) {
+  if (n === 1) return `It lets ${foe} checkmate at once${reply ? ` with ${reply}` : ''}.`;
+  if (n > 6) return `It gives ${foe} a winning attack${reply ? `, starting with ${reply}` : ''}.`;
+  return `It lets ${foe} force checkmate in ${n}${reply ? `, starting with ${reply}` : ''}.`;
+}
+
 /** One or two short sentences on a graded move. best and played are engine lines from the position before it. */
 export function verdict(fen, { grade, missedMate }, best, played, prev = null) {
   const did = explainMove(fen, played.uci, prev);
@@ -295,7 +310,7 @@ export function verdict(fen, { grade, missedMate }, best, played, prev = null) {
   const better = explainMove(fen, best.uci, prev);
   const foe = SIDE[other(fen.split(' ')[1])];
   if (missedMate) return missedMate === 1 ? `You had checkmate with ${better.san}.` : `${better.san} would have forced checkmate in ${missedMate}.`;
-  if (played.mate !== undefined && played.mate < 0) return `It lets ${foe} force checkmate. ${better.san} was safer.`;
+  if (played.mate < 0) return `${letsMate(foe, -played.mate, replyTo(fen, played))} ${better.san} was safer.`;
   const a = lineMaterial(fen, played.pv || [played.uci]);
   const b = lineMaterial(fen, best.pv || [best.uci]);
   const takesBack = prev && prev.captured && best.uci.slice(2, 4) === prev.to && played.uci.slice(2, 4) !== prev.to;

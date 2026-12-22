@@ -82,7 +82,7 @@
     ".mj-pill.mj-dark{background:rgba(16,22,42,.62);color:#fff;border-color:rgba(255,255,255,.14)}",
     ".mj-pill.mj-hide{opacity:0;translate:0 -8px;pointer-events:none}",
     ".mj-pill.mj-in{position:absolute}.mj-pill.mj-slot{position:relative;z-index:1;margin:0 6px;box-shadow:0 4px 14px -8px rgba(16,24,64,.45)}",
-    ".mj-ring{position:relative;width:28px;height:28px;flex:none}.mj-ring svg{width:28px;height:28px;rotate:-90deg}",
+    ".mj-ring{position:relative;width:28px;height:28px;flex:none}.mj-ring>svg{width:28px;height:28px;rotate:-90deg}",
     ".mj-ring circle{fill:none;stroke-width:3.4}.mj-ring .bg{stroke:rgba(120,130,160,.25)}.mj-ring .fg{stroke:var(--mj-acc,#ffb020);stroke-linecap:round;transition:stroke-dashoffset .6s cubic-bezier(.34,1.56,.64,1)}",
     ".mj-ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 10.5px/1 system-ui,sans-serif}",
     ".mj-pill .mj-st{display:flex;align-items:center;gap:2px}",

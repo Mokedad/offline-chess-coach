@@ -18,6 +18,7 @@ import { LEVELS, renderClimb } from './levels.js';
 import { $, make, openModal, closeModal, icon, auName, splitName, fillMoves, STILL } from './ui.js';
 import { createReview } from './review.js';
 import { createLearn, openingOfTheDay } from './learn.js';
+import { createFit } from './fit.js';
 
 const ANALYSIS = { lines: 3, depth: 64, movetime: 2000 };
 const LINE_PLIES = 6;
@@ -507,6 +508,8 @@ function book() {
   return cache.book;
 }
 
+const fit = createFit($('play-view'));
+
 const findKing = (pieces, color) => { for (const [sq, p] of pieces) if (p.type === 'k' && p.color === color) return sq; return null; };
 
 /** Are the coach's three moves on show? In a two-player game only when somebody asks. */
@@ -560,6 +563,7 @@ function render() {
     renderCandidates();
     renderActions();
   }
+  fit();
   if (!$('notes').hidden) renderNotes();
   if (state.view === 'home') renderHome();
 }
@@ -1350,6 +1354,7 @@ async function init() {
   document.addEventListener('touchstart', () => {}, { passive: true });
   let markLoaded;
   runIntro(new Promise((resolve) => { markLoaded = resolve; }));
+  new ResizeObserver(() => fit()).observe($('main'));
   review = createReview({
     state, engine: () => engine, sounds: () => sounds, result, render, startLevel, openLevels, practiseFrom, backToReview, sideChip, graded,
     swapSide: () => setSide(humanColor() === 'w' ? 'b' : 'w'),
