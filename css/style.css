@@ -505,7 +505,7 @@ button.mv { cursor: pointer; }
 
 /* ---------- Sheets ---------- */
 .modal { cursor: pointer; position: fixed; inset: 0; z-index: 10; background: rgba(15, 8, 3, 0.5); display: flex; align-items: flex-end; justify-content: center; animation: fade 0.18s ease-out; }
-.sheet { cursor: auto; width: 100%; max-width: 560px; max-height: 88vh; max-height: 88dvh; overflow: auto; overscroll-behavior: contain; background: var(--surface); color: var(--ink); border-radius: 22px 22px 0 0; padding: 8px 16px calc(20px + var(--sab)); box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.3); animation: sheet-up 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.sheet { cursor: auto; width: 100%; max-width: 560px; max-height: 88vh; max-height: 88dvh; overflow: auto; overscroll-behavior: contain; background: var(--surface); color: var(--ink); border-radius: 22px 22px 0 0; padding: 8px 16px max(20px, calc(var(--sab) + 4px)); box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.3); animation: sheet-up 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
 @keyframes sheet-up { from { transform: translateY(40px); opacity: 0.6; } }
 @keyframes fade { from { opacity: 0; } }
 .grabber { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
@@ -768,7 +768,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .set-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(74px, 1fr); }
   .set.wide { grid-column: span 2; }
-  .sheet { max-width: 680px; border-radius: 22px 22px 0 0; padding-bottom: calc(12px + var(--sab)); max-height: 94dvh; }
+  .sheet { max-width: 680px; border-radius: 22px 22px 0 0; padding-bottom: max(12px, calc(var(--sab) + 2px)); max-height: 94dvh; }
   .set-grid.three { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 92px; }
   .set-grid.three .set { padding: 8px 9px; }
   .set-grid.three .set-name { font-size: 0.84rem; }
