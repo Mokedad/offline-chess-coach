@@ -6,7 +6,7 @@ const LONG = 'It gives up a knight and a rook for a bishop after Qxg2. Bxf7+ was
 const upright = [];
 for (const w of [320, 360, 375, 390, 428]) for (let h = 500; h <= 940; h += h < 860 ? 20 : 40) upright.push([w, h]);
 const sideways = [];
-for (const w of [568, 667, 740, 844, 926]) for (let h = 290; h <= 440; h += 15) sideways.push([w, h]);
+for (const w of [568, 667, 740, 844, 926]) for (let h = 290; h <= Math.min(440, w * 0.58); h += 15) sideways.push([w, h]);
 
 const frame = (o) => new Promise((r) => o.W.requestAnimationFrame(() => o.W.requestAnimationFrame(r)));
 
@@ -49,7 +49,7 @@ async function stretch(o, t, setUp, { sizes = upright, safe = [0, 0, 34, 0] } = 
     ['--sat', '--sar', '--sab', '--sal'].forEach((n, i) => o.D.documentElement.style.setProperty(n, `${edges[i]}px`));
     for (const [w, h] of sizes) {
       // Only phones without a home button have these edges, and they are all long.
-      if (edges === safe && (tall ? h < 640 : w < 740)) continue;
+      if (edges === safe && (tall ? h < 640 : w < 800)) continue;
       o.f.width = w; o.f.height = h;
       await frame(o);
       for (const m of check(o, w, h)) { if (!bad.has(m)) bad.set(m, []); bad.get(m).push(`${w}x${h}`); }

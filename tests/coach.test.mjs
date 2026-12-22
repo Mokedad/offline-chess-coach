@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from '../lib/chess.js';
-import { dangers, prizes, explainMove, isRisky, gradeMove, winChance, moveAccuracy, summarise, lineMaterial, lookAt, verdict } from '../js/coach.js';
+import { dangers, prizes, explainMove, isRisky, gradeMove, winChance, moveAccuracy, summarise, lineMaterial, lookAt, verdict, replyTo } from '../js/coach.js';
 import { CoachEngine } from '../js/engine.js';
 import { judge } from '../js/judge.js';
 
@@ -105,4 +105,15 @@ test('a verdict on a slip names the better move', () => {
   const fen = after('e4 e5 Nf3 Nc6').fen();
   const text = verdict(fen, { grade: 'slip', missedMate: 0 }, { uci: 'f1b5', cp: 40, pv: ['f1b5'] }, { uci: 'g2g4', cp: -80, pv: ['g2g4', 'd7d5'] });
   assert.match(text, /Bb5/);
+});
+
+test('a move that lets the other side checkmate says how soon and with which move', () => {
+  const fen = 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2';
+  const best = { uci: 'e2e4', pv: ['e2e4'], cp: -40 };
+  const played = { uci: 'g2g4', pv: ['g2g4', 'd8h4'], mate: -1 };
+  assert.equal(replyTo(fen, played), 'Qh4#');
+  assert.equal(verdict(fen, gradeMove(best, played), best, played), 'It lets Black checkmate at once with Qh4#. e4 was safer.');
+  assert.match(verdict(fen, gradeMove(best, played), best, { ...played, mate: -3 }), /^It lets Black force checkmate in 3, starting with Qh4#\./);
+  assert.match(verdict(fen, gradeMove(best, played), best, { ...played, mate: -9 }), /^It gives Black a winning attack, starting with/);
+  assert.equal(replyTo(fen, { uci: 'g2g4', pv: ['g2g4'] }), '');
 });

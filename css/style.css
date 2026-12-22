@@ -678,6 +678,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .stepper.off { margin-top: -6px; }
   .tile { min-height: 91px; }
 }
+@container (orientation: portrait) and (max-height: 540px) {
+  .tile { min-height: 83px; }
+}
 @container (orientation: portrait) and (max-height: 515px) {
   #home-view:not([hidden]) { gap: 7px; }
   .tile { min-height: 84px; }
@@ -694,6 +697,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
 @container (orientation: portrait) and (max-width: 300px) {
   .home-look { display: none; }
+  .detail-board-wrap { --lesson-rows: 311px; }
   .lesson .coach-now { font-size: 0.8rem; line-height: 1.2; }
   .lesson-go .btn { padding: 7px 10px; font-size: 0.8rem; }
 }
@@ -796,7 +800,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .climb-box .step img { height: 27px; }
   .step .lv-name { font-size: 0.6rem; }
   .act { gap: 3px; padding: 3px 2px; } .act svg { width: 14px; height: 14px; } .act span { font-size: 0.64rem; }
-  .rv-nav { gap: 5px; } .rv-nav .btn { padding: 6px 3px; font-size: 0.76rem; }
+  .rv-nav { gap: 5px; } .rv-nav .btn { padding: 5px 3px; font-size: 0.76rem; line-height: 1.1; white-space: normal; }
   .seg-btn { padding: 6px 4px; font-size: 0.76rem; }
   .set.wide { padding: 7px 8px; }
   .set-name { font-size: 0.82rem; }
