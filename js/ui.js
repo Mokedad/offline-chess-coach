@@ -43,14 +43,19 @@ export function setBadge(node, grade, text = null) {
 export function fillMoves(box, sans, { grades = new Map(), active = -1, onTap = null } = {}) {
   box.replaceChildren();
   let now = null;
+  let pair = null;
   sans.forEach((san, i) => {
-    if (i % 2 === 0) box.append(make('span', 'mv-no', `${i / 2 + 1}`));
+    if (i % 2 === 0) {
+      pair = make('span', 'mv-pair');
+      pair.append(make('span', 'mv-no', `${i / 2 + 1}`));
+      box.append(pair);
+    }
     const chip = make(onTap ? 'button' : 'span', 'mv', san);
     const grade = grades.get(i);
     if (grade && GRADES[grade]) chip.append(make('i', `g-dot ${GRADES[grade].tone}`));
     if (i === active) { chip.classList.add('on'); now = chip; }
     if (onTap) chip.addEventListener('click', () => onTap(i));
-    box.append(chip);
+    pair.append(chip);
   });
   // Keep the newest (or current) move in view without moving the page.
   if (now) box.scrollLeft = now.offsetLeft - box.clientWidth / 2 + now.offsetWidth / 2;

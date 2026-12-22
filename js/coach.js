@@ -348,7 +348,7 @@ export function lookAt(game, { candidates = [], showMoves = true, openingPlan = 
   if (take && (!lost || win.gain >= lost.loss)) return `The ${NAME[win.type]} on ${win.sq} can be won.`;
   if (lost) return `Watch out: your ${NAME[lost.type]} on ${lost.sq} can be taken.`;
   const plies = game.history().length;
-  if (openingPlan && plies >= 3 && plies <= 14) return `${openingName}: ${openingPlan.split(/(?<=\.)\s/)[0]}`;
+  if (openingPlan && plies >= 3 && plies <= 7) return `${openingName}: ${openingPlan.split(/(?<=\.)\s/)[0]}`;
   if (plies <= 1) return side === 'w' ? 'Start in the middle: e4 or d4 opens lines for your pieces.' : 'Answer in the middle, then bring your knights out.';
   const moves = game.moves({ verbose: true });
   if (plies >= 8 && moves.some((m) => m.flags.includes('k') || m.flags.includes('q'))) return 'You can castle now. A safe king makes everything easier.';

@@ -4,7 +4,7 @@
      add(w, h, saved) opens one, F[i].app is the app's module, F[i].$ finds an element in it. -->
 <style>body{margin:0;background:#8a8f98;font:13px/1.4 system-ui}#row{display:flex;gap:14px;padding:8px;align-items:flex-start;flex-wrap:wrap}
 iframe{border:0;background:#fff;border-radius:18px;flex:none}#bar{display:flex;gap:6px;padding:6px 8px 0}textarea{flex:1;height:26px;font:12px ui-monospace,monospace}pre{margin:0 8px;white-space:pre-wrap;color:#fff;font-size:12px}</style>
-<div id="bar"><textarea id="code" aria-label="Script"></textarea><button id="run">Run</button><b id="st">idle</b></div>
+<div id="bar"><textarea id="code" aria-label="Script"></textarea><button id="run">Run</button><button id="flows">Play every flow</button><b id="st">idle</b></div>
 <pre id="out"></pre><div id="row"></div>
 <script>
 const F=[],row=document.getElementById('row'),out=document.getElementById('out'),st=document.getElementById('st');
@@ -32,5 +32,6 @@ async function many(list){const from=F.length;for(const [w,h,saved,opt] of list)
     if(opt.view)o.tap('.tab[data-view='+opt.view+']')}));return mine}
 const S=(h='',x={},more={})=>({settings:{mode:'1p',humanColor:'w',level:'novice',music:false,theme:'light',coach:true,hints:'always',...x},history:h?h.split(' '):[],...more});
 function clear(){F.length=0;row.replaceChildren();out.textContent=''}
+document.getElementById('flows').onclick=async()=>{st.textContent='running';clear();try{const m=await import('./flows.js');await m.run({many,S,wait,log,only:(document.getElementById('code').value||'').trim()})}catch(e){log('SCRIPT',String(e),e.stack||'')}st.textContent='done'};
 document.getElementById('run').onclick=async()=>{st.textContent='running';try{const r=await (0,eval)('(async()=>{'+document.getElementById('code').value+'})()');if(r!==undefined)log(r)}catch(e){log('SCRIPT',String(e),e.stack||'')}st.textContent='done'};
 </script>
