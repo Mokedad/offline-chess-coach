@@ -289,7 +289,7 @@ button.mv { cursor: pointer; }
 .tile-art img.flip { transform: scaleX(-1); }
 .t-op .tile-art img:nth-child(odd) { height: 84%; }
 .tile:active .tile-art img:first-child { transform: translateX(-8px) rotate(-4deg); }
-.t-day .tile-art { background: none; padding: 0 12px 12px; height: min(calc(100% - 46px), 124px); }
+.t-day .tile-art { background: none; padding: 0 12px 12px; height: min(calc(100% - 50px), 124px); }
 .t-day canvas { height: 100%; width: auto; aspect-ratio: 1; border-radius: 4px; box-shadow: 0 0 0 2.5px var(--frame), 0 3px 8px rgba(0, 0, 0, 0.25); }
 .tile:active { transform: scale(0.98); }
 .climb-box { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 8px 8px 8px; box-shadow: var(--shadow); }
@@ -363,7 +363,7 @@ button.mv { cursor: pointer; }
 /* After a game */
 .end { justify-content: space-evenly; }
 .end-head { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 0 4px; }
-.end-art svg { display: block; width: 46px; height: 46px; }
+.end-art svg { display: block; width: 46px !important; height: 46px !important; }
 .end-words h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 1.42rem; line-height: 1.1; color: var(--accent); }
 .end-words p { margin: 2px 0 0; font-size: 0.84rem; line-height: 1.25; color: var(--muted); }
 .acc { position: relative; width: 54px; height: 54px; }
@@ -402,7 +402,7 @@ button.mv { cursor: pointer; }
   #play-view { --rows: 222px; }
   .under { gap: 4px; }
   .strip { height: 26px; }
-  .end-art svg, .end-head .acc { width: 42px; height: 42px; }
+  .end-art svg { width: 40px !important; height: 40px !important; } .end-head .acc { width: 44px; height: 44px; }
   .end .step img { width: 30px; height: 40px; }
 }
 @container (max-height: 570px) {

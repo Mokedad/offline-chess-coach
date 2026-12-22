@@ -25,6 +25,12 @@ async function add(w,h,saved,opt={}){
     if(!opt.title){o.tap('#playtitle');await wait(700)}}
   return o;
 }
+// many([[w,h,saved,opt],...]): several phones at once, their intros playing side by side.
+async function many(list){const from=F.length;for(const [w,h,saved,opt] of list)await add(w,h,saved,{...opt,intro:true});
+  const mine=F.slice(from);await Promise.all(mine.map(async(o,i)=>{const opt=list[i][3]||{};if(opt.intro)return;
+    for(let k=0;k<80&&o.D.getElementById('mk-intro');k++)await wait(150);await wait(600);if(!opt.title){o.tap('#playtitle');await wait(700)}
+    if(opt.view)o.tap('.tab[data-view='+opt.view+']')}));return mine}
+const S=(h='',x={},more={})=>({settings:{mode:'1p',humanColor:'w',level:'novice',music:false,theme:'light',coach:true,hints:'always',...x},history:h?h.split(' '):[],...more});
 function clear(){F.length=0;row.replaceChildren();out.textContent=''}
 document.getElementById('run').onclick=async()=>{st.textContent='running';try{const r=await (0,eval)('(async()=>{'+document.getElementById('code').value+'})()');if(r!==undefined)log(r)}catch(e){log('SCRIPT',String(e),e.stack||'')}st.textContent='done'};
 </script>
