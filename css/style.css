@@ -754,6 +754,12 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .lesson:not([hidden]) { column-gap: 14px; }
   .lesson-side > *, .lesson-head { min-width: 0; }
 }
+/* Three cards this narrow hold the piece, the move and why; the score is in Notes */
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 700px) {
+  .card { grid-template-columns: 20px minmax(0, 1fr); column-gap: 3px; padding-inline: 5px 3px; }
+  .card .score { display: none; }
+  .card .why { -webkit-line-clamp: 2; line-height: 1.1; }
+}
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 600px) {
   .act { grid-auto-flow: row; gap: 0; }
   .step .lv-name { font-size: 0.56rem; }

@@ -2,7 +2,7 @@
 const LOST = 'e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7 Qxg2 Rf1 Qxe4+ Be2 Nf3#';
 const SIZES = [[320, 568], [360, 640], [375, 667], [390, 664], [412, 915], [430, 932], [568, 320], [667, 375], [740, 360], [932, 430], [820, 1180], [1180, 820]];
 const IGNORE = '.moves-row, .ideas, .filters, #playtitle, .mj-pill, #mkLegal';
-const LABELS = 'button, h2, .set-name, .lv-name, .tile-title, .lv-sub, .g-badge';
+const LABELS = 'button, h2, .set-name, .lv-name, .tile-title, .lv-sub, .g-badge, .card .san, .strip-name';
 
 function look(o, w, out, where) {
   const m = o.$('main');
