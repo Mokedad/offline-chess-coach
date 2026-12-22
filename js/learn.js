@@ -178,8 +178,6 @@ export function createLearn(ctx) {
     const [family, line] = splitName(o.n);
     $('detail-name').textContent = line || family;
     $('detail-sub').textContent = line ? family : `${o.m.length} move${o.m.length === 1 ? '' : 's'}`;
-    const note = notesFor(o.n);
-    $('detail-watch').textContent = note ? auName(note.watch) : '';
     $('opening-list-wrap').hidden = true;
     $('detail').hidden = false;
     $('main').scrollTop = 0;
@@ -251,8 +249,11 @@ export function createLearn(ctx) {
       $('step-label').textContent = `${total} move${total === 1 ? '' : 's'} to learn`;
       $('detail-say').textContent = note ? auName(note.plan) : 'Press play to watch the moves, or step through them.';
     } else {
-      $('step-label').textContent = `${Math.ceil(step / 2)}${step % 2 ? '.' : '...'} ${m.san}`;
-      $('detail-say').textContent = step === total ? `${said} That is the ${splitName(o.n)[1] || splitName(o.n)[0]}.` : said;
+      // The last move of a line with notes says what to look out for when you play it.
+      const name = splitName(o.n)[1] || splitName(o.n)[0];
+      const done = step === total;
+      $('step-label').textContent = `${Math.ceil(step / 2)}${step % 2 ? '.' : '...'} ${m.san}${done && note ? `: the ${name}` : ''}`;
+      $('detail-say').textContent = !done ? said : note ? auName(note.watch) : `${said} That is the ${name}.`;
     }
     // While you try it from memory, only the moves already played are shown.
     fillMoves($('detail-moves'), drill ? o.m.slice(0, step) : o.m, { active: step - 1, onTap: drill ? null : (i) => jump(i + 1) });
