@@ -23,7 +23,7 @@ export class InlineWorker {
       let out;
       try {
         const movetime = msg.movetime ? Math.min(msg.movetime, 1000) : 1000;
-        const result = this.searcher.search(msg.fen, { depth: msg.depth, movetime, multipv: msg.multipv });
+        const result = this.searcher.search(msg.fen, { depth: msg.depth, movetime, multipv: msg.multipv, only: msg.only });
         out = { id: msg.id, result: { bestmove: result.bestmove, lines: result.lines } };
       } catch (err) {
         out = { id: msg.id, error: String((err && err.message) || err) };
@@ -133,16 +133,16 @@ export class CoachEngine {
     this.current = job;
     // Weaker skills need a few candidate lines to choose from.
     const multipv = job.skill < 20 ? Math.max(job.multipv, 4) : job.multipv;
-    this.worker.postMessage({ id: job.id, fen: job.fen, depth: job.depth, movetime: job.movetime, multipv });
+    this.worker.postMessage({ id: job.id, fen: job.fen, depth: job.depth, movetime: job.movetime, multipv, only: job.only });
   }
 
   /**
    * Run a search (skill defaults to the last setSkill value). Resolves to { bestmove, lines } or null if cancelled.
-   * lines: [{ multipv, depth, cp|mate, uci, pv }]
+   * lines: [{ multipv, depth, cp|mate, uci, pv }]. `only` limits the search to a few moves, to compare them fairly.
    */
-  run({ fen, depth = 12, movetime = 0, multipv = 1, skill = this.skill }) {
+  run({ fen, depth = 12, movetime = 0, multipv = 1, skill = this.skill, only = null }) {
     return new Promise((resolve) => {
-      this.queue.push({ id: this.nextId++, fen, depth, movetime, multipv, skill, resolve, cancelled: false });
+      this.queue.push({ id: this.nextId++, fen, depth, movetime, multipv, skill, only, resolve, cancelled: false });
       this.pump();
     });
   }

@@ -17,6 +17,11 @@ const RECIPES = {
     { at: 0.12, freq: 659, len: 0.18, gain: 0.16, noise: 0 },
     { at: 0.24, freq: 784, len: 0.3, gain: 0.16, noise: 0 },
   ],
+  // A lost game ends on two soft, low notes: over, not told off.
+  lose: [
+    { at: 0, freq: 392, len: 0.3, gain: 0.13, noise: 0 },
+    { at: 0.2, freq: 330, len: 0.5, gain: 0.12, noise: 0 },
+  ],
 };
 
 export function createSounds(win = globalThis.window) {

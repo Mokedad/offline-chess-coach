@@ -1,5 +1,6 @@
-// Board rendering: squares, SVG pieces, last-move highlight, legal-move dots,
-// the Top-3 arrow overlay and the red threat / capture markers.
+// Board rendering: squares, pieces, last-move highlight, legal-move dots, the coach's arrows and the
+// red threat / capture markers. Squares and piece images stay in the page between redraws and only what
+// changed is touched, so nothing flickers on a phone. Pieces move by tap (tap, tap) or by dragging.
 
 const FILES = 'abcdefgh';
 export const ARROW_COLORS = ['#22c55e', '#14b8c4', '#f5b301'];
@@ -11,7 +12,6 @@ export function squareToCoords(sq, flipped) {
   const r = Number(sq[1]) - 1;
   return flipped ? { col: 7 - f, row: r } : { col: f, row: 7 - r };
 }
-
 
 // PNG piece art from ./pieces/ (e.g. wK.png); falls back to the built-in SVG sprite if a file is missing.
 export function pieceImageSrc(piece) {
@@ -39,14 +39,21 @@ function pieceElement(piece) {
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const reducedMotion = () => Boolean(globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const pieceKey = (p) => (p ? p.color + p.type : '');
 
 export class BoardView {
-  constructor(el, { onSquare, onArrow }) {
+  /**
+   * onSquare(sq): a tap. onPick(sq): a drag starts here; return the Set of squares it may go to, or null.
+   * onDrop(from, to): the piece was dropped on one of those squares.
+   */
+  constructor(el, { onSquare, onPick = null, onDrop = null }) {
     this.el = el;
     this.anims = [];
     this.frame = 0;
     this.onSquare = onSquare;
-    this.onArrow = onArrow;
+    this.onPick = onPick;
+    this.onDrop = onDrop;
+    this.cells = new Map(); // square -> { el, key, piece }
     this.squares = document.createElement('div');
     this.squares.className = 'squares';
     this.overlay = document.createElementNS(SVG_NS, 'svg');
@@ -55,73 +62,214 @@ export class BoardView {
     this.overlay.setAttribute('preserveAspectRatio', 'none');
     this.el.append(this.squares, this.overlay);
     this.el.addEventListener('click', (event) => this.handleClick(event));
+    if (onPick && onDrop) this.bindDrag();
   }
 
   handleClick(event) {
-    const arrow = event.target.closest && event.target.closest('[data-arrow]');
-    if (arrow) {
-      this.onArrow(Number(arrow.dataset.arrow));
-      return;
-    }
+    if (this.dragged) { this.dragged = false; return; } // the end of a drag is not also a tap
     const sqEl = event.target.closest && event.target.closest('[data-sq]');
     if (sqEl) this.onSquare(sqEl.dataset.sq);
   }
 
-  /**
-   * @param state {
-   *   pieces: Map<sq, {type,color}>, flipped, selected, targets:Set, last:{from,to}|null,
-   *   check: sq|null, threatened: [{sq,kind}], capturable: [{sq,kind}],
-   *   enemyControlled:Set, showEnemy:boolean, arrows:[{from,to,rank}], selectedArrow:number|null
-   * }
-   */
-  render(state) {
-    const { flipped } = state;
-    this.lastFlipped = flipped;
-    // Two players across the table: Black's pieces turn to face the player at the top.
-    this.el.classList.toggle('face-to-face', Boolean(state.faceToFace));
-    const threatMap = new Map((state.threatened || []).map((t) => [t.sq, t.kind]));
-    const captureMap = new Map((state.capturable || []).map((t) => [t.sq, t.kind]));
-    const last = state.last || {};
-    const frag = document.createDocumentFragment();
+  // ---------- Dragging ----------
 
+  bindDrag() {
+    const el = this.el;
+    el.addEventListener('pointerdown', (e) => {
+      this.dragged = false;
+      if (!e.isPrimary || e.button) return;
+      const cell = e.target.closest && e.target.closest('[data-sq]');
+      this.drag = cell ? { id: e.pointerId, from: cell.dataset.sq, x: e.clientX, y: e.clientY, live: false } : null;
+    });
+    el.addEventListener('pointermove', (e) => {
+      const d = this.drag;
+      if (!d || e.pointerId !== d.id) return;
+      if (!d.live) {
+        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return;
+        const targets = this.onPick(d.from);
+        if (!targets) { this.drag = null; return; }
+        d.live = true;
+        d.targets = targets;
+        try { el.setPointerCapture(e.pointerId); } catch { /* the finger has already gone */ }
+      }
+      this.moveDrag(e.clientX, e.clientY);
+    });
+    const end = (e) => {
+      const d = this.drag;
+      if (!d || e.pointerId !== d.id) return;
+      this.drag = null;
+      if (!d.live) return;
+      this.dragged = true;
+      setTimeout(() => { this.dragged = false; }, 60);
+      this.clearDrag();
+      const to = e.type === 'pointerup' ? this.squareAt(e.clientX, e.clientY) : null;
+      if (to && d.targets.has(to)) this.onDrop(d.from, to);
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
+
+  squareAt(x, y) {
+    const r = this.squares.getBoundingClientRect();
+    const col = Math.floor(((x - r.left) / r.width) * 8);
+    const row = Math.floor(((y - r.top) / r.height) * 8);
+    if (col < 0 || col > 7 || row < 0 || row > 7) return null;
+    return this.lastFlipped ? FILES[7 - col] + (row + 1) : FILES[col] + (8 - row);
+  }
+
+  moveDrag(x, y) {
+    const d = this.drag;
+    const cell = this.cells.get(d.from);
+    if (!cell || !cell.piece) return;
+    const r = cell.el.getBoundingClientRect();
+    const turned = this.turned(cell.piece) ? -1 : 1;
+    // Held a little above the finger (or below it for the player at the top), so the thumb doesn't hide it.
+    const dx = (x - (r.left + r.width / 2)) * turned;
+    const dy = (y - (r.top + r.height / 2)) * turned - r.height * 0.55;
+    cell.piece.style.transition = 'none';
+    cell.piece.style.transform = `translate(${dx}px, ${dy}px) scale(1.35)`;
+    cell.piece.classList.add('moving');
+    const over = this.squareAt(x, y);
+    if (over !== this.hover) {
+      if (this.hover && this.cells.get(this.hover)) this.cells.get(this.hover).el.classList.remove('drop-here');
+      this.hover = over && d.targets.has(over) ? over : null;
+      if (this.hover) this.cells.get(this.hover).el.classList.add('drop-here');
+    }
+  }
+
+  clearDrag() {
+    for (const cell of this.cells.values()) {
+      cell.el.classList.remove('drop-here');
+      if (cell.piece && cell.piece.classList.contains('moving') && !this.anims.some((a) => a.to === cell.el.dataset.sq)) {
+        cell.piece.style.transition = '';
+        cell.piece.style.transform = '';
+        cell.piece.classList.remove('moving');
+      }
+    }
+    this.hover = null;
+  }
+
+  turned(pieceEl) {
+    return this.el.classList.contains('face-to-face') && pieceEl.classList.contains('black');
+  }
+
+  // ---------- Drawing ----------
+
+  build(flipped) {
+    this.cells.clear();
+    const frag = document.createDocumentFragment();
     for (let row = 0; row < 8; row++) {
       for (let col = 0; col < 8; col++) {
         const f = flipped ? 7 - col : col;
         const r = flipped ? row : 7 - row;
         const sq = FILES[f] + (r + 1);
-        const isLight = (f + r) % 2 === 1;
-        const cell = document.createElement('div');
-        cell.className = 'sq ' + (isLight ? 'light' : 'dark');
-        cell.dataset.sq = sq;
-        if (sq === last.from || sq === last.to) cell.classList.add('last');
-        if (sq === state.selected) cell.classList.add('selected');
-        if (sq === state.check) cell.classList.add('check');
-        if (state.targets && state.targets.has(sq)) {
-          cell.classList.add(state.pieces.has(sq) ? 'capture-target' : 'target');
-          if (state.riskyTargets && state.riskyTargets.has(sq)) cell.classList.add('target-risky');
-        }
-        if (threatMap.has(sq)) {
-          cell.classList.add(threatMap.get(sq) === 'hanging' ? 'threat-hanging' : 'threat-lower');
-        }
-        if (captureMap.has(sq)) cell.classList.add('capturable');
-        if (state.showEnemy && state.enemyControlled && state.enemyControlled.has(sq)) {
-          cell.classList.add('enemy-control');
-        }
-
-        const piece = state.pieces.get(sq);
-        if (piece) {
-          cell.appendChild(pieceElement(piece));
-        }
-
-        if (col === 0) cell.appendChild(this.label(String(r + 1), 'rank-label'));
-        if (row === 7) cell.appendChild(this.label(FILES[f], 'file-label'));
-        frag.appendChild(cell);
+        const el = document.createElement('div');
+        el.dataset.sq = sq;
+        const base = 'sq ' + ((f + r) % 2 === 1 ? 'light' : 'dark');
+        if (col === 0) el.appendChild(this.label(String(r + 1), 'rank-label'));
+        if (row === 7) el.appendChild(this.label(FILES[f], 'file-label'));
+        this.cells.set(sq, { el, base, cls: '', key: '', piece: null });
+        frag.appendChild(el);
       }
     }
     this.squares.replaceChildren(frag);
-    if (state.animate && !reducedMotion()) this.anims.push({ ...state.animate, start: performance.now() });
+    this.lastFlipped = flipped;
+  }
+
+  /**
+   * @param state {
+   *   pieces: Map<sq, {type,color}>, flipped, selected, targets:Set, last:{from,to}|null,
+   *   check: sq|null, fallen: sq|null, threatened: [{sq,kind}], capturable: [{sq,kind}],
+   *   enemyControlled:Set, showEnemy:boolean, arrows:[{from,to,rank,color}], selectedArrow:number|null,
+   *   animate: { from, to, ms, victim:{sq,piece}|null, rook:{from,to}|null, onLand }
+   * }
+   */
+  render(state) {
+    const flipped = Boolean(state.flipped);
+    if (!this.cells.size || flipped !== this.lastFlipped) this.build(flipped);
+    // Two players across the table: Black's pieces turn to face the player at the top.
+    this.el.classList.toggle('face-to-face', Boolean(state.faceToFace));
+    const threatMap = new Map((state.threatened || []).map((t) => [t.sq, t.kind]));
+    const captureMap = new Map((state.capturable || []).map((t) => [t.sq, t.kind]));
+    const last = state.last || {};
+
+    // Piece images that are no longer where they were are reused on the squares that need them.
+    const spare = new Map();
+    for (const [sq, cell] of this.cells) {
+      const key = pieceKey(state.pieces.get(sq));
+      if (cell.key === key || !cell.piece) continue;
+      if (!spare.has(cell.key)) spare.set(cell.key, []);
+      spare.get(cell.key).push(cell.piece);
+      cell.piece.remove();
+      cell.piece = null;
+      cell.key = '';
+    }
+    for (const [sq, cell] of this.cells) {
+      const piece = state.pieces.get(sq);
+      const key = pieceKey(piece);
+      if (piece && cell.key !== key) {
+        const again = (spare.get(key) || []).pop();
+        cell.piece = again && again.tagName === 'IMG' ? again : pieceElement(piece);
+        cell.piece.style.transform = '';
+        cell.piece.style.transition = '';
+        cell.piece.classList.remove('moving', 'fallen');
+        cell.key = key;
+        cell.el.appendChild(cell.piece);
+      }
+      if (cell.piece) cell.piece.classList.toggle('fallen', sq === state.fallen);
+
+      let cls = cell.base;
+      if (sq === last.from || sq === last.to) cls += ' last';
+      if (sq === state.selected) cls += ' selected';
+      if (sq === state.check) cls += ' check';
+      if (state.targets && state.targets.has(sq)) {
+        cls += state.pieces.has(sq) ? ' capture-target' : ' target';
+        if (state.riskyTargets && state.riskyTargets.has(sq)) cls += ' target-risky';
+      }
+      if (threatMap.has(sq)) cls += threatMap.get(sq) === 'hanging' ? ' threat-hanging' : ' threat-lower';
+      if (captureMap.has(sq)) cls += ' capturable';
+      if (state.showEnemy && state.enemyControlled && state.enemyControlled.has(sq)) cls += ' enemy-control';
+      if (sq === this.hover) cls += ' drop-here';
+      if (cell.cls !== cls || cell.el.className !== cls) { cell.el.className = cls; cell.cls = cls; }
+    }
+    if (state.animate) this.slide(state.animate);
     this.stepAnims(performance.now());
     this.renderArrows(state.arrows || [], flipped, state.selectedArrow);
+  }
+
+  /** Drop every slide at once, without its landing (undo, a new game, stepping through a review). */
+  settle() {
+    for (const anim of this.anims) {
+      if (anim.ghost) anim.ghost.remove();
+      const cell = this.cells.get(anim.to);
+      if (cell && cell.piece) { cell.piece.style.transform = ''; cell.piece.classList.remove('moving'); }
+    }
+    this.anims = [];
+  }
+
+  /** Milliseconds until the piece sliding to `sq` lands (0 when nothing is on its way there). */
+  landsIn(sq) {
+    const a = this.anims.find((x) => x.to === sq);
+    return a ? Math.max(0, a.start + a.ms - performance.now()) : 0;
+  }
+
+  /** Start a slide. The taken piece stays on its square, and onLand waits, until the mover arrives. */
+  slide({ from, to, ms, victim = null, rook = null, onLand = null }) {
+    const start = performance.now();
+    if (reducedMotion() || !ms) {
+      if (victim) this.burst(victim.sq);
+      if (rook && !reducedMotion()) this.anims.push({ from: rook.from, to: rook.to, ms: 450, start, ghost: null, burst: null, onLand: null });
+      if (onLand) onLand();
+      return;
+    }
+    let ghost = null;
+    if (victim && this.cells.get(victim.sq)) {
+      ghost = pieceElement(victim.piece);
+      ghost.classList.add('taken');
+      this.cells.get(victim.sq).el.appendChild(ghost);
+    }
+    this.anims.push({ from, to, ms, start, ghost, burst: victim && victim.sq, onLand });
+    if (rook) this.anims.push({ from: rook.from, to: rook.to, ms, start, ghost: null, burst: null, onLand: null });
   }
 
   // Slides moved pieces from their start squares to their destinations with a gentle ease in and
@@ -129,24 +277,26 @@ export class BoardView {
   // arriving) carries on from the same point instead of cutting it short. The length of each slide
   // comes from the caller and is not changed here.
   stepAnims(now) {
+    const landed = [];
     this.anims = this.anims.filter((anim) => {
-      const toEl = this.squares.querySelector(`[data-sq="${anim.to}"]`);
-      const fromEl = this.squares.querySelector(`[data-sq="${anim.from}"]`);
-      const pieceEl = toEl && toEl.querySelector('.piece');
+      const to = this.cells.get(anim.to);
+      const from = this.cells.get(anim.from);
+      const pieceEl = to && to.piece;
       const progress = Math.min(1, (now - anim.start) / anim.ms);
-      if (!fromEl || !pieceEl || progress >= 1) {
+      if (!from || !pieceEl || progress >= 1) {
         if (pieceEl) {
           pieceEl.style.transform = '';
           pieceEl.classList.remove('moving');
         }
-        if (toEl && anim.capture && progress >= 1) this.burst(anim.to);
+        if (anim.ghost) anim.ghost.remove();
+        if (anim.burst && progress >= 1) this.burst(anim.burst);
+        landed.push(anim);
         return false;
       }
-      const a = fromEl.getBoundingClientRect();
-      const b = toEl.getBoundingClientRect();
+      const a = from.el.getBoundingClientRect();
+      const b = to.el.getBoundingClientRect();
       // A piece turned to face the top player is rotated, so its slide runs the other way round.
-      const turned = this.el.classList.contains('face-to-face') && pieceEl.classList.contains('black') ? -1 : 1;
-      const left = (1 - easeInOut(progress)) * turned;
+      const left = (1 - easeInOut(progress)) * (this.turned(pieceEl) ? -1 : 1);
       pieceEl.style.transition = 'none';
       pieceEl.style.transform = `translate(${(a.left - b.left) * left}px, ${(a.top - b.top) * left}px)`;
       pieceEl.classList.add('moving');
@@ -158,12 +308,12 @@ export class BoardView {
         this.stepAnims(t);
       });
     }
+    for (const anim of landed) if (anim.onLand) anim.onLand();
   }
 
   // A short ring on the square where a piece was taken.
   burst(sq) {
-    const flipped = this.lastFlipped;
-    const { col, row } = squareToCoords(sq, flipped);
+    const { col, row } = squareToCoords(sq, this.lastFlipped);
     const ring = document.createElement('div');
     ring.className = 'burst';
     ring.style.left = `${col * 12.5}%`;
@@ -180,55 +330,31 @@ export class BoardView {
     return span;
   }
 
+  /** Solid arrows, best move on top. Display only: taps on pieces always reach the board. */
   renderArrows(arrows, flipped, selectedArrow) {
     const svg = this.overlay;
     svg.replaceChildren();
-    const defs = document.createElementNS(SVG_NS, 'defs');
-    ARROW_COLORS.forEach((color, i) => {
-      const marker = document.createElementNS(SVG_NS, 'marker');
-      marker.setAttribute('id', `ah-${i}`);
-      marker.setAttribute('markerWidth', '4');
-      marker.setAttribute('markerHeight', '4');
-      marker.setAttribute('refX', '2.5');
-      marker.setAttribute('refY', '2');
-      marker.setAttribute('orient', 'auto');
-      marker.setAttribute('markerUnits', 'strokeWidth');
-      const tip = document.createElementNS(SVG_NS, 'path');
-      tip.setAttribute('d', 'M0,0 L4,2 L0,4 z');
-      tip.setAttribute('fill', color);
-      marker.appendChild(tip);
-      defs.appendChild(marker);
-    });
-    svg.appendChild(defs);
-
-    arrows.forEach((arrow, index) => {
+    const order = arrows.map((arrow, index) => ({ arrow, index })).reverse();
+    for (const { arrow, index } of order) {
       const a = squareToCoords(arrow.from, flipped);
       const b = squareToCoords(arrow.to, flipped);
-      const x1 = a.col + 0.5;
-      const y1 = a.row + 0.5;
-      let x2 = b.col + 0.5;
-      let y2 = b.row + 0.5;
-      // Stop the shaft just short of the target square centre so the head sits on it.
-      const dx = x2 - x1;
-      const dy = y2 - y1;
-      const len = Math.hypot(dx, dy) || 1;
-      x2 -= (dx / len) * 0.18;
-      y2 -= (dy / len) * 0.18;
-      const selected = selectedArrow === index;
-      const line = document.createElementNS(SVG_NS, 'line');
-      line.setAttribute('x1', x1);
-      line.setAttribute('y1', y1);
-      line.setAttribute('x2', x2);
-      line.setAttribute('y2', y2);
-      line.setAttribute('stroke', ARROW_COLORS[arrow.rank]);
-      line.setAttribute('stroke-width', selected ? '0.16' : '0.1');
-      line.setAttribute('stroke-linecap', 'round');
-      line.setAttribute('opacity', selected ? '0.6' : '0.3');
-      line.setAttribute('marker-end', `url(#ah-${arrow.rank})`);
-      line.setAttribute('class', 'arrow');
-      svg.appendChild(line);
-
-      // Arrows are display-only: taps on pieces always reach the board; cards select suggestions.
-    });
+      const len = Math.hypot(b.col - a.col, b.row - a.row) || 1;
+      const picked = selectedArrow === index;
+      const dimmed = selectedArrow !== null && selectedArrow !== undefined && !picked;
+      const w = picked || arrow.rank === 0 ? 0.095 : 0.07; // half the shaft's width
+      const start = 0.34;
+      const end = len - 0.12;
+      const neck = end - 0.34;
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', `M${start},${-w * 0.7} L${neck},${-w} L${neck},${-w * 2.5} L${end},0 L${neck},${w * 2.5} L${neck},${w} L${start},${w * 0.7} Z`);
+      path.setAttribute('transform', `translate(${a.col + 0.5} ${a.row + 0.5}) rotate(${(Math.atan2(b.row - a.row, b.col - a.col) * 180) / Math.PI})`);
+      path.setAttribute('fill', arrow.color || ARROW_COLORS[arrow.rank]);
+      path.setAttribute('stroke', 'rgba(255,255,255,0.75)');
+      path.setAttribute('stroke-width', '0.03');
+      path.setAttribute('stroke-linejoin', 'round');
+      path.setAttribute('opacity', dimmed ? '0.22' : picked ? '0.95' : arrow.rank === 0 || arrow.color ? '0.8' : '0.55');
+      path.setAttribute('class', 'arrow');
+      svg.appendChild(path);
+    }
   }
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyStats, parseStats, outcomeFor, addGame, coachLine } from '../js/stats.js';
+import { emptyStats, parseStats, outcomeFor, addGame, addAccuracy, statLine, coachLine } from '../js/stats.js';
 import { createHaptics } from '../js/haptics.js';
 
 test('parseStats fills gaps and survives broken data', () => {
@@ -56,4 +56,17 @@ test('haptics prefers the native plugin inside the app', () => {
 
 test('haptics does nothing where neither exists', () => {
   assert.equal(createHaptics({ navigator: {} }).tap(), false);
+});
+
+test('levels beaten and recent accuracy are kept, and old saves still load', () => {
+  let s = parseStats('{"played":4,"wins":2}');
+  assert.deepEqual([s.beaten, s.recent], [{}, []]);
+  s = addGame(s, 'win', [], 'easy');
+  s = addGame(s, 'loss', [], 'normal');
+  assert.deepEqual(s.beaten, { easy: 1 });
+  for (let i = 0; i < 12; i++) s = addAccuracy(s, 80);
+  assert.equal(s.recent.length, 10);
+  assert.deepEqual(parseStats(JSON.stringify(s)), s);
+  assert.equal(statLine(s), '6 games · 3 won · 80% accurate');
+  assert.equal(statLine(emptyStats()), '');
 });

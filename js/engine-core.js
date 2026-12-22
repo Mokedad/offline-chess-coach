@@ -522,11 +522,11 @@ export class Searcher {
   }
 
   /**
-   * Search a FEN. Options: depth (max), movetime (ms, 0 = none), multipv.
+   * Search a FEN. Options: depth (max), movetime (ms, 0 = none), multipv, only (UCI moves to compare, all others skipped).
    * Returns { bestmove, lines: [{ multipv, depth, cp|mate, uci, pv }] } in the UCI shapes the app uses.
    * onInfo(lines) is called after each completed depth.
    */
-  search(fen, { depth = 6, movetime = 0, multipv = 1, now = () => Date.now(), onInfo = null } = {}) {
+  search(fen, { depth = 6, movetime = 0, multipv = 1, only = null, now = () => Date.now(), onInfo = null } = {}) {
     const pos = new Position(fen);
     this.pos = pos;
     this.nodes = 0;
@@ -537,7 +537,11 @@ export class Searcher {
     this.killers.fill(0);
     this.history.fill(0);
 
-    const rootMoves = pos.legalMoves();
+    let rootMoves = pos.legalMoves();
+    if (only && only.length) {
+      const wanted = rootMoves.filter((m) => only.includes(moveToUci(m)));
+      if (wanted.length) rootMoves = wanted;
+    }
     if (rootMoves.length === 0) return { bestmove: '(none)', lines: [] };
     const k = Math.max(1, Math.min(multipv, rootMoves.length));
 
