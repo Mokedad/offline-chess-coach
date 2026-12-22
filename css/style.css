@@ -671,7 +671,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   #settings-view .about-tile { grid-column: span 2; }
   #settings-view .set[aria-pressed]::after { right: 9px; top: 9px; }
   .lesson:not([hidden]) { gap: 6px; }
-  .detail-board-wrap { width: min(calc(100% - 12px), max(150px, calc(100cqh - var(--lesson-rows, 285px)))); }
+  .detail-board-wrap { width: min(calc(100% - 12px), max(140px, calc(100cqh - var(--lesson-rows, 285px)))); }
   .lesson-head .round { width: 38px; height: 38px; } .lesson-name h2 { font-size: 1.08rem; }
   .lesson-side { gap: 6px; } .lesson-side .round { width: 40px; height: 40px; } .lesson-side .round.big { width: 46px; height: 46px; }
   .lesson-go .btn { padding: 7px 14px; min-height: 38px; font-size: 0.86rem; }
@@ -734,6 +734,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .under { grid-row: 2; padding: 4px 0; max-width: 520px; max-height: 430px; width: 100%; height: 100%; margin: auto; }
   #play-view { --coach-h: 96px; } #play-view.snug { --coach-h: 82px; } #play-view.tight { --coach-h: 66px; }
   .under .coach-line { max-height: 112px; }
+  .rv-nav .btn { line-height: 1.1; white-space: normal; }
   .under .coach-now { -webkit-line-clamp: 3; }
   .error { grid-row: 1; }
 
@@ -819,7 +820,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .lesson-go .btn { padding: 6px 13px; min-height: 36px; font-size: 0.82rem; }
 }
 /* Three cards this narrow hold the piece, the move and why; the score is in Notes */
-@media (orientation: landscape) and (max-height: 560px) and (max-width: 700px) {
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 760px) {
   .card { grid-template-columns: 20px minmax(0, 1fr); column-gap: 3px; padding-inline: 5px 3px; }
   .card .score { display: none; }
   .card .why { -webkit-line-clamp: 2; line-height: 1.1; }

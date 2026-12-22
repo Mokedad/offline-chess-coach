@@ -64,7 +64,8 @@ one-off "Remove ads" purchase (both off by default). See [APP_STORE.md](APP_STOR
 npm test     # coach judgement, motifs, opening lookup, engine (perft, legality vs chess.js, tactics), ads/purchase logic
 ```
 `tests/browser/phones.html`, served with the app, opens it in phone-size frames. **Play every flow** plays whole
-games and lessons and checks every screen at twelve sizes; the box takes a script for anything else.
+games and lessons, checks every screen at twelve sizes, and stretches the game through every height to see that
+nothing slips under the tab bar. Type part of a name in the box to run only those; the box also takes a script (Run).
 
 ## Project layout
 ```
@@ -75,6 +76,7 @@ js/engine.js        Engine wrapper (queue, MultiPV, skill, cancel)
 js/engine-core.js   Coach engine: move generator, evaluation, search (pure, tested)
 js/engine-worker.js Runs the engine in a Web Worker
 js/monetization*.js Ads and Remove ads (iOS app only, off by default)
+js/fit.js           Sizes the board so everything under it stays in view
 js/coach.js         The coach's judgement: dangers, reasons, grades, turning point, tips (pure, tested)
 js/judge.js         Grades one move with the engine
 js/review.js        The result under the board and the look back
