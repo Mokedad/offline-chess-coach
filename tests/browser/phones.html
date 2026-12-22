@@ -17,11 +17,13 @@ async function add(w,h,saved,opt={}){
   for(const [k,v] of Object.entries(opt.store||{}))localStorage.setItem(k,JSON.stringify(v));
   const f=document.createElement('iframe');f.width=w;f.height=h;f.src='../../index.html';row.append(f);
   await new Promise(r=>f.onload=r);const W=f.contentWindow,D=f.contentDocument;
+  // Each phone keeps its own copy of the storage from here on, so they can't write over each other.
+  const own={...localStorage},SP=W.Storage.prototype;SP.getItem=k=>k in own?own[k]:null;SP.setItem=(k,v)=>{own[k]=String(v)};
   W.addEventListener('error',e=>log('ERROR',e.message,e.filename,e.lineno));
   W.addEventListener('unhandledrejection',e=>log('REJECT',String(e.reason)));
   const o={f,W,D,errs:[],$:s=>D.querySelector(s),$$:s=>[...D.querySelectorAll(s)],tap(s){const n=typeof s==='string'?D.querySelector(s):s;if(!n){log('no',s);return}n.click()}};
   o.app=await W.eval("import('"+new URL('../../js/app.js',location).href+"')");F.push(o);
-  for(let i=0;i<80&&!o.app.state.openings.length;i++)await wait(50);await wait(80); // it saves once while starting: let that pass before the next phone loads
+  for(let i=0;i<80&&!o.app.state.openings.length;i++)await wait(50);await wait(80);
   if(!opt.intro){for(let i=0;i<80&&D.getElementById('mk-intro');i++)await wait(150);await wait(600);
     if(!opt.title){o.tap('#playtitle');await wait(700)}}
   return o;

@@ -5,42 +5,31 @@ live coach after every move: the top 3 moves as arrows and cards, red threat mar
 name of the opening and pawn structure from the chess books. Installable on a phone as a PWA.
 
 ## Features
-- **App layout**: a short MOKE Apps intro on launch (off-white, black wordmark, a small shooting star; it
-  doubles as the loading screen and a tap skips it), then four tabs: **Home**, **Play**, **Learn** and **Settings**.
-- **Home**: the current game on a small board with Continue, quick starts (computer or friend), and your
-  wins, draws and losses against the computer (kept on the phone only).
-- **Play**: a full-width board sized to fit the phone with no page scrolling, player strips, three compact
-  coach cards, and icon buttons for New, Undo and Hint. **More** opens a small menu with Coach notes
-  (threats, both last moves with notes, the best line, the opening and its book moves, pawn structures)
-  and Resign game, plus a **Music** switch.
-- **Background music**: a calm loop written for this app and played with Web Audio (no audio files). It
-  stays quiet under the move sounds, starts on the first tap after the intro (iPhone Safari needs a tap),
-  pauses when the app is in the background, and the Music switch in More is remembered.
-- **Settings**: Auto, Light or Dark theme, sounds, vibration on moves, coach and hint options; each saves at once.
-- Built for phones only: no desktop layout, safe-area padding for the iPhone notch and home bar, large
-  touch targets, and taps, sounds and press states that work in iPhone Safari. If a browser cannot start
-  the engine's Web Worker, the computer still plays, searching on the page for up to a second a move.
-- **1 Player** vs the built-in coach engine (`js/engine-core.js`, runs in a Web Worker) or **2 Players** pass-and-play.
-- Side selection; your side sits at the bottom, and the board never turns during a game.
-- Two players on one phone sit face to face: White at the bottom, Black at the top, with Black's pieces, name and promotion choice turned to face the top player.
-- Six levels: Novice, Easy, Normal, Intermediate, Advanced, Chess Master.
-- **Top 3 moves** (MultiPV 3): green #1, teal #2, gold #3 arrows plus cards showing SAN and eval.
-  Tap a card or arrow once to select it, again to play it.
-- **Red marks**: hanging pieces (pulsing ring), pieces attacked by a cheaper piece, capturable
-  enemy pieces (corner), and squares the opponent controls (small dot; can be turned off).
-- **Opening names**: the current line from the book (Lichess ECO data), and the book's next
-  moves as tappable chips with the name of the line each one leads to.
-- **Position names**: isolated, doubled, hanging and passed pawns, bishop pair, fianchetto,
-  castling, open and half-open files.
-- **Openings tab** (replaces puzzles): opening techniques, a searchable list of 3,865 named
-  lines, plans and watch-outs for the main opening families, and "Load on board and play".
-- New, Undo, and Coach on/off. Games resume after reloading (saved in the browser).
-- **Hints on request**: show the top 3 moves every turn, or only when you tap **Hint** (Settings tab).
-- **Resign** (tap twice), and an end-of-game line on how often you played one of the coach's top 3 moves.
-- Player strips above and below the board with the pieces each side has taken and the material lead.
-- Small touches: eased piece slides (same length as before), a lifted picked-up piece, a ring on captures,
-  a pulsing check square, and move sounds made in code with Web Audio (no sound files; can be turned off).
-  All motion follows the phone's Reduce Motion setting.
+- **Four tabs**: Home, Play, Learn and Settings, under the MOKE Apps intro and a title board that plays itself.
+- **Home**: your game with Continue (or Look back once it is over), a word from the coach about it, four picture
+  tiles, and your climb: the six levels as pieces from the pawn to the king, ticked once you have beaten them.
+- **Play**: the board as big as the phone allows, with no page scrolling. Tap a piece and a square, or drag it.
+  - The **coach line** says how your last move went (Best move, Good move, Playable, Slip, Big slip), why, and the
+    one thing to look at now. Tap it for the full notes.
+  - **Three suggested moves** as arrows and cards, each with a few words on what it does. Tap one to read more,
+    again to play it. They can show every move, only when you tap Hint, or not at all.
+  - **Marks**: red boxes on pieces that can be won from you, a green corner on pieces you can win. Every mark is
+    worked out by playing the captures to the end, so a guarded or pinned piece doesn't raise a false alarm.
+  - New, Undo, Hint, Coach notes, and More (music, sounds, marks, what the marks mean, offer a draw, resign).
+- **After a game** the result sits under the board: how accurate you were, the move it turned on, and the next level.
+  **Look back** steps through every move with the better one drawn, a graph of who was ahead, and "Try that again",
+  which lets you play on from before a slip without touching your numbers.
+- **Learn**: five good habits, the famous openings, and 3,865 named lines as little boards, searchable by name
+  (either spelling of defence), ECO code or first moves. A lesson plays the line and says what each move does,
+  then you **try it yourself** from memory. Lines you get through are marked learned.
+- **Settings**: tiles that show what they are set to. Auto, day or night colours.
+- **Two players** on one phone sit face to face: White at the bottom, Black at the top with their pieces turned.
+  The coach only helps when somebody taps Hint.
+- Six levels: Novice, Easy, Normal, Intermediate, Advanced, Chess Master. Your side sits at the bottom, and the
+  board never turns during a game.
+- Upright and sideways, 320 px phones to tablets. Works offline, saves on the phone only, follows Reduce Motion.
+- If a browser cannot start the engine's Web Worker, the computer still plays, searching on the page for up to a
+  second a move, and moves are graded after the game instead of during it.
 
 ## Run it locally
 The app uses ES modules and a Web Worker, so it must be served over HTTP (not opened as a file).
@@ -72,8 +61,10 @@ one-off "Remove ads" purchase (both off by default). See [APP_STORE.md](APP_STOR
 
 ## Tests
 ```bash
-npm test     # threats, motifs, opening lookup, engine (perft, legality vs chess.js, tactics), ads/purchase logic
+npm test     # coach judgement, motifs, opening lookup, engine (perft, legality vs chess.js, tactics), ads/purchase logic
 ```
+`tests/browser/phones.html`, served with the app, opens it in phone-size frames. **Play every flow** plays whole
+games and lessons and checks every screen at twelve sizes; the box takes a script for anything else.
 
 ## Project layout
 ```
@@ -84,12 +75,19 @@ js/engine.js        Engine wrapper (queue, MultiPV, skill, cancel)
 js/engine-core.js   Coach engine: move generator, evaluation, search (pure, tested)
 js/engine-worker.js Runs the engine in a Web Worker
 js/monetization*.js Ads and Remove ads (iOS app only, off by default)
-js/board.js         Board, arrows, red markers
-js/game-extras.js   Captured pieces and the end-of-game coach summary
+js/coach.js         The coach's judgement: dangers, reasons, grades, turning point, tips (pure, tested)
+js/judge.js         Grades one move with the engine
+js/review.js        The result under the board and the look back
+js/learn.js         Learn: habits, openings, lessons, trying a line from memory
+js/levels.js        The six levels and the climb
+js/board.js         Board, dragging, slides, arrows, marks
+js/mini-board.js    Small still boards on a canvas
+js/ui.js            Small page helpers
+js/game-extras.js   Captured pieces and coach move counts
 js/sound.js         Move sounds made with Web Audio
 js/haptics.js       A light tap on moves (Capacitor Haptics in the app, navigator.vibrate in a browser)
 js/music.js         Background music: a calm loop made with Web Audio, quiet under the move sounds
-js/stats.js         Win, draw and loss counts for the Home screen (pure, tested)
+js/stats.js         Results, levels beaten and recent accuracy (pure, tested)
 js/analysis.js      Attacks, threats, captures, pawn-structure names (pure, tested)
 js/openings.js      Opening lookup and book continuations (pure, tested)
 js/opening-notes.js Plans and watch-outs for main opening families
