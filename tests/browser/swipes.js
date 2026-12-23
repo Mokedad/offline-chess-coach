@@ -25,6 +25,8 @@ const DOWN = [0, 260];
 const BACK = [230, 6];
 const bar = (o) => { const r = o.$('.topbar').getBoundingClientRect(); return [r.left + r.width / 2, r.top + 8]; };
 const mid = (o) => { const r = o.$('#main').getBoundingClientRect(); return [r.left + 60, r.top + r.height * 0.45]; };
+// A spot on the page that isn't on one of its sideways rows, which keep the finger for themselves.
+const free = (o) => { const n = [...o.$$('.section-head')].find((h) => h.getClientRects().length); if (!n) return mid(o); const r = n.getBoundingClientRect(); return [r.left + 50, r.top + r.height / 2]; };
 const box = (n) => { const r = n.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map((v) => Math.round(v * 2) / 2).join(' '); };
 const at = (o) => ['home', 'play', 'openings', 'settings'].filter((v) => !o.$(`#${v}-view`).hidden).join('+');
 const clean = (o) => !o.$('.page-out, .page-under, main.sliding') && !o.$$('#main section, #opening-list-wrap').some((n) => n.style.transform || n.style.top);
@@ -47,7 +49,7 @@ async function onlyThePage(o, t, sizes) {
   for (const [w, h, safe] of sizes) {
     o.f.width = w; o.f.height = h;
     ['--sat', '--sar', '--sab', '--sal'].forEach((n, i) => o.D.documentElement.style.setProperty(n, `${safe[i]}px`));
-    for (const view of ['openings', 'settings']) for (const [name, from, by] of [['down', bar, [0, h * 0.5]], ['back', mid, [w * 0.5, 0]]]) {
+    for (const view of ['openings', 'settings']) for (const [name, from, by] of [['down', bar, [0, h * 0.5]], ['back', free, [w * 0.5, 0]]]) {
       await go(o, view);
       const still = ['.topbar', '.tabbar', '#main'].map((s) => box(o.$(s)));
       const f = await finger(o, from(o), by, { hold: true });
