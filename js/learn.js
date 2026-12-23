@@ -73,7 +73,7 @@ export function createLearn(ctx) {
   try { learned = new Set(JSON.parse(localStorage.getItem(LEARNED_KEY)) || []); } catch { /* starts empty */ }
 
   let board = null;
-  const lesson = { opening: null, step: 0, timer: null, running: false, drill: null, armed: false };
+  const lesson = { opening: null, from: 'list', step: 0, timer: null, running: false, drill: null, armed: false };
   const J = () => window.MokeJuice;
 
   // ---------- The front ----------
@@ -170,11 +170,12 @@ export function createLearn(ctx) {
 
   const side = () => (lesson.opening.m.length % 2 ? 'w' : 'b'); // the side whose move gives the line its name
 
-  function open(index) {
+  /** @param from where it was picked: Learn's own 'list', or the 'home' screen */
+  function open(index, from = 'list') {
     const o = state.openings[index];
     if (!o) return;
     stop();
-    Object.assign(lesson, { opening: o, step: 0, drill: null });
+    Object.assign(lesson, { opening: o, from, step: 0, drill: null });
     const [family, line] = splitName(o.n);
     $('detail-name').textContent = line || family;
     $('detail-sub').textContent = line ? family : `${o.m.length} move${o.m.length === 1 ? '' : 's'}`;
@@ -193,6 +194,8 @@ export function createLearn(ctx) {
     $('detail').hidden = true;
     $('opening-list-wrap').hidden = false;
   }
+
+  function back() { front(); renderList(); }
 
   function stop() {
     clearTimeout(lesson.timer);
@@ -401,7 +404,7 @@ export function createLearn(ctx) {
       if (hit) open(Number(hit.dataset.index));
     });
     $('opening-more').addEventListener('click', () => { shown += PAGE; renderList(); });
-    $('detail-back').addEventListener('click', () => { front(); renderList(); });
+    $('detail-back').addEventListener('click', back);
     $('step-prev').addEventListener('click', () => { stop(); jump(lesson.step - 1); });
     $('step-next').addEventListener('click', () => { stop(); jump(lesson.step + 1); });
     $('step-run').addEventListener('click', run);
@@ -413,6 +416,11 @@ export function createLearn(ctx) {
     bind,
     open,
     front,
+    back,
+    /** Coming to Learn from another screen: whatever lesson was left open wasn't picked just now. */
+    arrive() { if (lesson.opening) lesson.from = 'tab'; },
+    fromList: () => Boolean(lesson.opening) && lesson.from === 'list',
+    trying: () => Boolean(lesson.drill) && !lesson.drill.done,
     show() { if (lesson.opening) render(); else { front(); renderList(); } },
     hide() { stop(); },
     /** The little boards carry the theme's colours: draw them again after a change. */

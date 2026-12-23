@@ -19,6 +19,7 @@ import { $, make, openModal, closeModal, icon, auName, splitName, fillMoves, STI
 import { createReview } from './review.js';
 import { createLearn, openingOfTheDay } from './learn.js';
 import { createFit } from './fit.js';
+import { createPageSwipe } from './page-swipe.js';
 
 const ANALYSIS = { lines: 3, depth: 64, movetime: 2000 };
 const LINE_PLIES = 6;
@@ -70,6 +71,7 @@ let sounds;
 let haptics;
 let review;
 let learn;
+let pageSwipe;
 let introGone = false;
 
 // ---------- Persistence ----------
@@ -1120,7 +1122,7 @@ function bindHome() {
     const i = openingOfTheDay(state.openings);
     if (i < 0) return;
     showView('openings');
-    learn.open(i);
+    learn.open(i, 'home');
   });
   // Play the computer opens the level sheet; Play a friend starts straight away.
   document.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => {
@@ -1134,6 +1136,7 @@ function bindHome() {
 
 function showView(name) {
   const previous = state.view;
+  if (pageSwipe) pageSwipe.clear();
   state.view = name;
   for (const view of ['home', 'play', 'openings', 'settings']) $(`${view}-view`).hidden = view !== name;
   document.querySelectorAll('.tab[data-view]').forEach((b) => {
@@ -1146,13 +1149,34 @@ function showView(name) {
   document.body.dataset.view = name;
   if (previous !== name) $('main').scrollTop = 0;
   if (name === 'settings') syncSettings();
-  if (name === 'openings') learn.show();
+  if (name === 'openings') {
+    if (previous !== name) learn.arrive();
+    learn.show();
+  }
   else learn.hide();
   render();
   if (money) {
     if (name === 'openings') money.showBanner(document.querySelector('.tabbar').offsetHeight);
     else money.hideBanner();
   }
+}
+
+/**
+ * Learn and Settings close with a swipe back or a slide down, and land on the main menu, never in the game.
+ * A lesson picked from Learn's own list goes back to that list first.
+ */
+function bindPageSwipe() {
+  pageSwipe = createPageSwipe({
+    main: $('main'),
+    bar: document.querySelector('.topbar'),
+    where: () => {
+      if (state.view === 'openings' && learn.fromList()) return { page: $('detail'), under: $('opening-list-wrap'), arrive: () => { haptics.tap('light'); learn.back(); } };
+      if (state.view !== 'openings' && state.view !== 'settings') return null;
+      return { page: $(`${state.view}-view`), under: $('home-view'), before: renderHome, arrive: () => { haptics.tap('light'); showView('home'); } };
+    },
+    // Typing in the search box, or trying a line on the lesson's board, needs the finger.
+    busy: (target) => target === document.activeElement && target.matches('input') || Boolean(target.closest('#detail-board')) && learn.trying(),
+  });
 }
 
 // ---------- Ads and Remove ads (iOS app only; off unless enabled in monetization-config.js) ----------
@@ -1366,6 +1390,7 @@ async function init() {
   review.bind();
   learn.bind();
   bindSheets();
+  bindPageSwipe();
   bindSettings();
   bindHome();
   money = createMonetization(MONETIZATION, renderMoney);

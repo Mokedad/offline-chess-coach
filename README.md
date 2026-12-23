@@ -77,6 +77,7 @@ js/engine-core.js   Coach engine: move generator, evaluation, search (pure, test
 js/engine-worker.js Runs the engine in a Web Worker
 js/monetization*.js Ads and Remove ads (iOS app only, off by default)
 js/fit.js           Sizes the board so everything under it stays in view
+js/page-swipe.js    Swipe back or slide down to close Learn, Settings or a lesson
 js/coach.js         The coach's judgement: dangers, reasons, grades, turning point, tips (pure, tested)
 js/judge.js         Grades one move with the engine
 js/review.js        The result under the board and the look back

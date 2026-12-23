@@ -355,7 +355,7 @@
 
   <script type="module" src="js/app.js"></script>
 
-<!-- MOKE Apps legal page: swipe down from the top edge to open -->
+<!-- MOKE Apps legal page: swipe down from the top edge to open. On Learn and Settings that swipe closes the page instead (js/page-swipe.js) -->
 <style>
 #mkLegalHint{position:fixed;top:5px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(120,120,120,.35);z-index:2147483000;pointer-events:none}
 #mkLegal{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center}
@@ -404,7 +404,7 @@
   const close = () => { if (L.hidden) return; if (mouse) eat = Date.now() + 400; L.hidden = true; hint.hidden = false; if (last && last.focus) try { last.focus({ preventScroll: true }); } catch (e) {} };
   window.mkLegalOpen = open; window.mkLegalClose = close;
   let s = null;
-  const start = (x, y) => { s = { x, y, open: !L.hidden, edge: L.hidden && y < 44, bottom: !L.hidden && box.getBoundingClientRect().bottom - y < 90, done: false }; };
+  const start = (x, y) => { s = { x, y, open: !L.hidden, edge: L.hidden && y < 44 && !/openings|settings/.test(document.body.dataset.view || ""), bottom: !L.hidden && box.getBoundingClientRect().bottom - y < 90, done: false }; };
   const move = (x, y) => {
     if (!s || s.done) return; const dx = x - s.x, dy = y - s.y;
     if (s.edge && dy > 60 && Math.abs(dx) < 60) { s.done = true; open(); }

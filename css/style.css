@@ -278,6 +278,12 @@ button.mv { cursor: pointer; }
 .mv.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 
 /* ---------- Home ---------- */
+/* A page on its way out: it covers the whole of <main> and moves with the finger, over the screen it goes back to. */
+main.sliding { overflow: hidden; position: relative; }
+.page-under { position: absolute; z-index: 0; }
+.page-out { position: relative; z-index: 2; min-height: var(--tall) !important; will-change: transform; }
+.page-out::before { content: ""; position: absolute; inset: var(--edges); z-index: -1; background: var(--bg); box-shadow: 0 0 22px rgba(0, 0, 0, 0.35); }
+
 #home-view:not([hidden]) { display: flex; flex-direction: column; gap: 10px; min-height: 100%; }
 #home-view > * { flex-shrink: 0; }
 .hero { display: grid; grid-template-columns: clamp(40%, calc(100cqh - 500px), 50%) minmax(0, 1fr); gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 12px; box-shadow: var(--shadow); }
